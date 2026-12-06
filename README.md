@@ -14,7 +14,7 @@ uv run ruff check  # lints the code
 
 ## Chat with Nova
 
-Start Ollama and pull the model once (`ollama pull qwen3.5:9b`), then:
+Start Ollama and pull the model once (`ollama pull gemma3:12b`), then:
 
 ```sh
 uv run nova
