@@ -40,7 +40,7 @@ Phase 1: a solid chatbot base before it goes on the robot. Personality, memory a
 ## Tests
 
 - All tests live in `tests/`, one file per module. Every change comes with tests.
-- Tests never need Ollama, ROS2, a GPU or hardware. Use fakes (see `tests/conftest.py`). The robot's updater runs the suite before every restart.
+- Tests never need Ollama, ROS2, a GPU or hardware. Use fakes (see `tests/conftest.py`).
 - Temp files, reports and logs go in `.gitignore`.
 
 ## Checks before every PR
