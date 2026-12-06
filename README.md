@@ -7,7 +7,7 @@ Nova is an offline AI companion, built on LangGraph and Ollama, that will run on
 Install [uv](https://docs.astral.sh/uv/), then from this folder:
 
 ```sh
-uv sync           # installs Python 3.12 and the dependencies into .venv
+uv sync            # installs Python 3.12 and the dependencies into .venv
 uv run pytest      # runs the tests
 uv run ruff check  # lints the code
 ```
