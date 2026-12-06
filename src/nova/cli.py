@@ -32,6 +32,21 @@ def stream_reply(graph: CompiledStateGraph, text: str, thread_id: str) -> Iterat
             yield chunk.content
 
 
+def user_messages(input_fn: Callable[[str], str], out: TextIO) -> Iterator[str]:
+    """Yield each non-empty line the user types, stopping at /quit, Ctrl+C or Ctrl+D."""
+
+    def read_one() -> str | None:
+        try:
+            text = input_fn("You: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print(file=out)
+            return None
+        return None if text.lower() in QUIT_WORDS else text
+
+    # iter(fn, None) calls read_one until it returns None; filter drops blank lines.
+    return filter(None, iter(read_one, None))
+
+
 def run(
     graph: CompiledStateGraph,
     input_fn: Callable[[str], str] = input,
@@ -41,17 +56,7 @@ def run(
     """The chat loop. input_fn and out are swappable so tests can drive it."""
     thread_id = thread_id or str(uuid.uuid4())
     print("Nova is here. Type /quit to leave.", file=out)
-    while True:
-        try:
-            text = input_fn("You: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print(file=out)
-            break
-        if not text:
-            continue
-        if text.lower() in QUIT_WORDS:
-            break
-
+    for text in user_messages(input_fn, out):
         print("Nova: ", end="", file=out, flush=True)
         try:
             for piece in stream_reply(graph, text, thread_id):
