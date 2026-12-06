@@ -14,7 +14,7 @@ time before the first word appears. Set NOVA_THINK=1 to turn it back on.
 import os
 from dataclasses import dataclass
 
-DEFAULT_MODEL = "qwen3.5:9b"
+DEFAULT_MODEL = "gemma3:12b"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_THINK = False
 TRUE_WORDS = {"1", "true", "yes", "on"}
