@@ -43,3 +43,14 @@ def test_body_may_contain_plus_lines_after_settings():
 def test_malformed_persona_is_rejected(text, message):
     with pytest.raises(PersonaFormatError, match=message):
         parse_persona(text)
+
+
+def test_shipped_persona_loads_with_its_sections():
+    prompt = load_persona().prompt
+
+    for heading in ("Identity", "Response rules", "Traits", "Examples", "Final reminder"):
+        assert f"## {heading}" in prompt
+
+
+def test_shipped_persona_fits_a_small_context():
+    assert len(load_persona().prompt.split()) <= 400
