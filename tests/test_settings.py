@@ -1,18 +1,20 @@
 import pytest
 
-from nova.settings import DEFAULT_MODEL, DEFAULT_OLLAMA_URL, load_settings
+from nova.settings import DEFAULT_DB, DEFAULT_MODEL, DEFAULT_OLLAMA_URL, load_settings
 
 
 def test_defaults_without_env(monkeypatch):
     monkeypatch.delenv("NOVA_MODEL", raising=False)
     monkeypatch.delenv("NOVA_OLLAMA_URL", raising=False)
     monkeypatch.delenv("NOVA_THINK", raising=False)
+    monkeypatch.delenv("NOVA_DB", raising=False)
 
     settings = load_settings()
 
     assert settings.model == DEFAULT_MODEL == "gemma3:12b"
     assert settings.ollama_url == DEFAULT_OLLAMA_URL == "http://localhost:11434"
     assert settings.think is False
+    assert settings.db_path == DEFAULT_DB == "data/nova.db"
 
 
 def test_env_vars_override_defaults(monkeypatch):
@@ -37,3 +39,9 @@ def test_nova_think_other_values_keep_it_off(monkeypatch, value):
     monkeypatch.setenv("NOVA_THINK", value)
 
     assert load_settings().think is False
+
+
+def test_nova_db_sets_where_memory_is_kept(monkeypatch):
+    monkeypatch.setenv("NOVA_DB", "/home/alex/nova/memory.db")
+
+    assert load_settings().db_path == "/home/alex/nova/memory.db"
