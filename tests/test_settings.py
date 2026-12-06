@@ -10,7 +10,7 @@ def test_defaults_without_env(monkeypatch):
 
     settings = load_settings()
 
-    assert settings.model == DEFAULT_MODEL == "qwen3.5:9b"
+    assert settings.model == DEFAULT_MODEL == "gemma3:12b"
     assert settings.ollama_url == DEFAULT_OLLAMA_URL == "http://localhost:11434"
     assert settings.think is False
 
