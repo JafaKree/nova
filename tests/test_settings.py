@@ -1,6 +1,12 @@
 import pytest
 
-from nova.settings import DEFAULT_DB, DEFAULT_MODEL, DEFAULT_OLLAMA_URL, load_settings
+from nova.settings import (
+    DEFAULT_DB,
+    DEFAULT_MODEL,
+    DEFAULT_OLLAMA_URL,
+    DEFAULT_WHISPER_URL,
+    load_settings,
+)
 
 
 def test_defaults_without_env(monkeypatch):
@@ -8,6 +14,7 @@ def test_defaults_without_env(monkeypatch):
     monkeypatch.delenv("NOVA_OLLAMA_URL", raising=False)
     monkeypatch.delenv("NOVA_THINK", raising=False)
     monkeypatch.delenv("NOVA_DB", raising=False)
+    monkeypatch.delenv("NOVA_WHISPER_URL", raising=False)
 
     settings = load_settings()
 
@@ -15,6 +22,7 @@ def test_defaults_without_env(monkeypatch):
     assert settings.ollama_url == DEFAULT_OLLAMA_URL == "http://localhost:11434"
     assert settings.think is False
     assert settings.db_path == DEFAULT_DB == "data/nova.db"
+    assert settings.whisper_url == DEFAULT_WHISPER_URL == "http://127.0.0.1:8080"
 
 
 def test_env_vars_override_defaults(monkeypatch):
@@ -45,3 +53,9 @@ def test_nova_db_sets_where_memory_is_kept(monkeypatch):
     monkeypatch.setenv("NOVA_DB", "/home/alex/nova/memory.db")
 
     assert load_settings().db_path == "/home/alex/nova/memory.db"
+
+
+def test_whisper_url_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("NOVA_WHISPER_URL", "http://jetson.local:9000")
+
+    assert load_settings().whisper_url == "http://jetson.local:9000"

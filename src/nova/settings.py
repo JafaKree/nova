@@ -7,6 +7,7 @@ environment variable, so the PC and the Jetson can differ without code edits:
     NOVA_OLLAMA_URL  Ollama server address  (default: http://localhost:11434)
     NOVA_THINK       let the model "think" before answering (default: off)
     NOVA_DB          file where Nova keeps her memory (default: data/nova.db)
+    NOVA_WHISPER_URL speech-to-text server (default: http://127.0.0.1:8080)
 
 Thinking is off by default: qwen3.5 otherwise reasons silently for a long
 time before the first word appears. Set NOVA_THINK=1 to turn it back on.
@@ -19,6 +20,7 @@ DEFAULT_MODEL = "gemma3:12b"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_THINK = False
 DEFAULT_DB = "data/nova.db"
+DEFAULT_WHISPER_URL = "http://127.0.0.1:8080"
 TRUE_WORDS = {"1", "true", "yes", "on"}
 
 
@@ -28,6 +30,7 @@ class Settings:
     ollama_url: str = DEFAULT_OLLAMA_URL
     think: bool = DEFAULT_THINK
     db_path: str = DEFAULT_DB
+    whisper_url: str = DEFAULT_WHISPER_URL
 
 
 def load_settings() -> Settings:
@@ -37,6 +40,7 @@ def load_settings() -> Settings:
         ollama_url=os.environ.get("NOVA_OLLAMA_URL", DEFAULT_OLLAMA_URL),
         think=_env_flag("NOVA_THINK", DEFAULT_THINK),
         db_path=os.environ.get("NOVA_DB", DEFAULT_DB),
+        whisper_url=os.environ.get("NOVA_WHISPER_URL", DEFAULT_WHISPER_URL),
     )
 
 
