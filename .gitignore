@@ -19,3 +19,6 @@ reports/
 
 # Nova's local memory
 data/
+
+# Voice servers and models from nova-setup
+voice-stack/
