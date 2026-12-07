@@ -9,6 +9,9 @@ environment variable, so the PC and the Jetson can differ without code edits:
     NOVA_DB          file where Nova keeps her memory (default: data/nova.db)
     NOVA_WHISPER_URL speech-to-text server (default: http://127.0.0.1:8080)
     NOVA_MIC         microphone index or part of its name (default: system default)
+    NOVA_TTS_URL     text-to-speech server (default: http://127.0.0.1:8880)
+    NOVA_VOICE       voice name on that server (default: af_heart)
+    NOVA_SPEAKER     speaker index or part of its name (default: system default)
 
 Thinking is off by default: qwen3.5 otherwise reasons silently for a long
 time before the first word appears. Set NOVA_THINK=1 to turn it back on.
@@ -22,6 +25,8 @@ DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_THINK = False
 DEFAULT_DB = "data/nova.db"
 DEFAULT_WHISPER_URL = "http://127.0.0.1:8080"
+DEFAULT_TTS_URL = "http://127.0.0.1:8880"
+DEFAULT_VOICE = "af_heart"
 TRUE_WORDS = {"1", "true", "yes", "on"}
 
 
@@ -33,6 +38,9 @@ class Settings:
     db_path: str = DEFAULT_DB
     whisper_url: str = DEFAULT_WHISPER_URL
     mic: str = ""
+    tts_url: str = DEFAULT_TTS_URL
+    voice: str = DEFAULT_VOICE
+    speaker: str = ""
 
 
 def load_settings() -> Settings:
@@ -44,6 +52,9 @@ def load_settings() -> Settings:
         db_path=os.environ.get("NOVA_DB", DEFAULT_DB),
         whisper_url=os.environ.get("NOVA_WHISPER_URL", DEFAULT_WHISPER_URL),
         mic=os.environ.get("NOVA_MIC", ""),
+        tts_url=os.environ.get("NOVA_TTS_URL", DEFAULT_TTS_URL),
+        voice=os.environ.get("NOVA_VOICE", DEFAULT_VOICE),
+        speaker=os.environ.get("NOVA_SPEAKER", ""),
     )
 
 
