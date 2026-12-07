@@ -12,6 +12,7 @@ dependencies = [
 
 [project.scripts]
 nova = "nova.cli:main"
+nova-voice = "nova.ears:main"
 
 [dependency-groups]
 dev = [
