@@ -15,6 +15,7 @@ def test_defaults_without_env(monkeypatch):
     monkeypatch.delenv("NOVA_THINK", raising=False)
     monkeypatch.delenv("NOVA_DB", raising=False)
     monkeypatch.delenv("NOVA_WHISPER_URL", raising=False)
+    monkeypatch.delenv("NOVA_MIC", raising=False)
 
     settings = load_settings()
 
@@ -23,6 +24,7 @@ def test_defaults_without_env(monkeypatch):
     assert settings.think is False
     assert settings.db_path == DEFAULT_DB == "data/nova.db"
     assert settings.whisper_url == DEFAULT_WHISPER_URL == "http://127.0.0.1:8080"
+    assert settings.mic == ""
 
 
 def test_env_vars_override_defaults(monkeypatch):
@@ -59,3 +61,9 @@ def test_whisper_url_can_be_overridden(monkeypatch):
     monkeypatch.setenv("NOVA_WHISPER_URL", "http://jetson.local:9000")
 
     assert load_settings().whisper_url == "http://jetson.local:9000"
+
+
+def test_mic_can_be_chosen(monkeypatch):
+    monkeypatch.setenv("NOVA_MIC", "ReSpeaker")
+
+    assert load_settings().mic == "ReSpeaker"
