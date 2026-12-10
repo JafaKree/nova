@@ -22,5 +22,8 @@ jobs:
       - name: Install Python and dependencies
         run: uv sync --locked # fails if uv.lock is out of date with pyproject.toml
 
+      - name: Lint
+        run: uv run ruff check
+
       - name: Run tests
         run: uv run pytest -v
