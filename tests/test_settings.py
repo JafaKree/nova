@@ -1,6 +1,12 @@
 import pytest
 
-from nova.settings import DEFAULT_DB, DEFAULT_MODEL, DEFAULT_OLLAMA_URL, load_settings
+from nova.settings import (
+    DEFAULT_DB,
+    DEFAULT_MODEL,
+    DEFAULT_OLLAMA_URL,
+    DEFAULT_WHISPER_URL,
+    load_settings,
+)
 
 
 def test_defaults_without_env(monkeypatch):
@@ -8,6 +14,10 @@ def test_defaults_without_env(monkeypatch):
     monkeypatch.delenv("NOVA_OLLAMA_URL", raising=False)
     monkeypatch.delenv("NOVA_THINK", raising=False)
     monkeypatch.delenv("NOVA_DB", raising=False)
+    monkeypatch.delenv("NOVA_WHISPER_URL", raising=False)
+    monkeypatch.delenv("NOVA_MIC", raising=False)
+    for name in ("NOVA_TTS_URL", "NOVA_VOICE", "NOVA_SPEAKER"):
+        monkeypatch.delenv(name, raising=False)
 
     settings = load_settings()
 
@@ -15,6 +25,11 @@ def test_defaults_without_env(monkeypatch):
     assert settings.ollama_url == DEFAULT_OLLAMA_URL == "http://localhost:11434"
     assert settings.think is False
     assert settings.db_path == DEFAULT_DB == "data/nova.db"
+    assert settings.whisper_url == DEFAULT_WHISPER_URL == "http://127.0.0.1:8080"
+    assert settings.mic == ""
+    assert settings.tts_url == "http://127.0.0.1:8880"
+    assert settings.voice == "af_heart"
+    assert settings.speaker == ""
 
 
 def test_env_vars_override_defaults(monkeypatch):
@@ -57,3 +72,25 @@ def test_body_defaults_to_none_and_can_be_set(monkeypatch):
     monkeypatch.setenv("NOVA_SERIAL", "/dev/ttyUSB0")
     assert load_settings().body == "chassis"
     assert load_settings().serial_port == "/dev/ttyUSB0"
+
+
+def test_whisper_url_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("NOVA_WHISPER_URL", "http://jetson.local:9000")
+
+    assert load_settings().whisper_url == "http://jetson.local:9000"
+
+
+def test_mic_can_be_chosen(monkeypatch):
+    monkeypatch.setenv("NOVA_MIC", "ReSpeaker")
+
+    assert load_settings().mic == "ReSpeaker"
+
+
+def test_voice_settings_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("NOVA_TTS_URL", "http://jetson.local:8880")
+    monkeypatch.setenv("NOVA_VOICE", "bf_emma")
+    monkeypatch.setenv("NOVA_SPEAKER", "2")
+
+    settings = load_settings()
+
+    assert (settings.tts_url, settings.voice, settings.speaker) == ("http://jetson.local:8880", "bf_emma", "2")
