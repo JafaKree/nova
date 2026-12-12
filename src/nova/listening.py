@@ -1,4 +1,5 @@
-"""Cuts a stream of mic frames into utterances: one chunk of audio per thing said.
+"""Cuts a stream of mic frames into utterances: one chunk of audio per thing said,
+and MicEars, which turns those utterances into text.
 
 The speech detector is swappable. LoudnessDetector is the simple one: a frame
 counts as speech when it is loud enough.
@@ -7,8 +8,9 @@ counts as speech when it is loud enough.
 import math
 from array import array
 from collections import deque
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from typing import Protocol
+from urllib.error import URLError
 
 FRAME_MS = 30
 
@@ -69,3 +71,21 @@ def utterances(
             if speech_frames * frame_ms >= min_speech_ms:
                 yield b"".join(current)
             current, speech_frames, quiet_frames = [], 0, 0
+
+
+class MicEars:
+    def __init__(self, speech: Iterable[bytes], to_text: Callable[[bytes], str]) -> None:
+        self._speech: Iterator[bytes] = iter(speech)
+        self._to_text = to_text
+
+    def listen(self) -> str | None:
+        """Wait for the next utterance and return its text, or None when the mic stops."""
+        for audio in self._speech:
+            try:
+                text = self._to_text(audio)
+            except URLError as error:
+                print(f"(Can't reach the speech-to-text server: {error.reason})")
+                continue
+            if text:
+                return text
+        return None

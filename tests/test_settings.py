@@ -62,6 +62,18 @@ def test_nova_db_sets_where_memory_is_kept(monkeypatch):
     assert load_settings().db_path == "/home/alex/nova/memory.db"
 
 
+def test_body_defaults_to_none_and_can_be_set(monkeypatch):
+    monkeypatch.delenv("NOVA_BODY", raising=False)
+    monkeypatch.delenv("NOVA_SERIAL", raising=False)
+    assert load_settings().body == "none"
+    assert load_settings().serial_port == ""
+
+    monkeypatch.setenv("NOVA_BODY", " Chassis ")
+    monkeypatch.setenv("NOVA_SERIAL", "/dev/ttyUSB0")
+    assert load_settings().body == "chassis"
+    assert load_settings().serial_port == "/dev/ttyUSB0"
+
+
 def test_whisper_url_can_be_overridden(monkeypatch):
     monkeypatch.setenv("NOVA_WHISPER_URL", "http://jetson.local:9000")
 
@@ -82,3 +94,25 @@ def test_voice_settings_can_be_overridden(monkeypatch):
     settings = load_settings()
 
     assert (settings.tts_url, settings.voice, settings.speaker) == ("http://jetson.local:8880", "bf_emma", "2")
+
+
+def test_hearing_settings(monkeypatch):
+    for name in ("NOVA_LISTEN", "NOVA_BARGE_IN", "NOVA_DOA_OFFSET", "NOVA_DOA_REVERSED"):
+        monkeypatch.delenv(name, raising=False)
+    s = load_settings()
+    assert (s.listen, s.barge_in, s.doa_offset, s.doa_reversed) == (False, False, 0.0, False)
+
+    monkeypatch.setenv("NOVA_LISTEN", "1")
+    monkeypatch.setenv("NOVA_BARGE_IN", "yes")
+    monkeypatch.setenv("NOVA_DOA_OFFSET", "-90")
+    monkeypatch.setenv("NOVA_DOA_REVERSED", "on")
+    s = load_settings()
+    assert (s.listen, s.barge_in, s.doa_offset, s.doa_reversed) == (True, True, -90.0, True)
+
+
+def test_mic_array_usb_id(monkeypatch):
+    monkeypatch.delenv("NOVA_MIC_ARRAY_USB", raising=False)
+    assert load_settings().mic_array_usb == ""
+
+    monkeypatch.setenv("NOVA_MIC_ARRAY_USB", "1234:abcd")
+    assert load_settings().mic_array_usb == "1234:abcd"

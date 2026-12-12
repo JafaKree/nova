@@ -1,6 +1,11 @@
-"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> log -> learn -> END."""
+"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> log -> learn -> END.
+
+A run started by a stimulus instead of speech goes START -> recall -> chat ->
+END: there is nothing new from the user to remember, log or learn from.
+"""
 
 import uuid
+from collections.abc import Callable
 
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -25,6 +30,7 @@ def build_graph(
     llm: BaseChatModel | None = None,
     persona: str | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
+    context: Callable[[], str] | None = None,
     facts: FactStore | None = None,
     chat_log: ChatLog | None = None,
     learner: BaseChatModel | None = None,
@@ -46,12 +52,12 @@ def build_graph(
     builder = StateGraph(NovaState)
     builder.add_node("remember", make_remember_node(facts))
     builder.add_node("recall", make_recall_node(facts))
-    builder.add_node("chat", make_chat_node(llm, persona))
-    builder.add_edge(START, "remember")
+    builder.add_node("chat", make_chat_node(llm, persona, context))
+    builder.add_conditional_edges(START, _first_step, ["remember", "recall"])
     builder.add_edge("remember", "recall")
     builder.add_edge("recall", "chat")
     builder.add_node("log", make_log_node(chat_log))
-    builder.add_edge("chat", "log")
+    builder.add_conditional_edges("chat", _after_chat, ["log", END])
     if learner is not None:
         builder.add_node("learn", make_learn_node(learner, facts))
         builder.add_edge("log", "learn")
@@ -59,6 +65,14 @@ def build_graph(
     else:
         builder.add_edge("log", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+def _first_step(state: NovaState) -> str:
+    return "recall" if state.get("stimulus") else "remember"
+
+
+def _after_chat(state: NovaState) -> str:
+    return END if state.get("stimulus") else "log"
 
 
 def start_session() -> tuple[CompiledStateGraph, str]:

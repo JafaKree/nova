@@ -62,6 +62,15 @@ def test_default_build_needs_no_running_ollama():
     assert "chat" in graph.nodes
 
 
+def test_stimulus_run_adds_only_the_reply(fake_llm):
+    graph = build_graph(llm=fake_llm, persona="Be kind.", context=lambda: "Alex is here.")
+
+    result = graph.invoke({"messages": [], "stimulus": "Alex just came into view."}, config("t1"))
+
+    assert [m.type for m in result["messages"]] == ["ai"]
+    assert fake_llm.calls[0][1].content == "Alex is here."
+
+
 def test_related_facts_reach_the_model_but_not_the_history(fake_llm):
     facts = FactStore()
     facts.add("The spare keys", "are in the kitchen drawer")
@@ -139,3 +148,17 @@ def test_a_new_session_lets_stale_learned_facts_expire():
     start_session()
 
     assert [f.subject for f in FactStore(load_settings().db_path).all()] == ["Jordan"]
+
+
+def test_stimulus_run_skips_remember_log_and_learn_but_recalls(scripted_llm):
+    facts, log = FactStore(), ChatLog()
+    facts.add("Jordan", "likes tea")
+    llm, learner = scripted_llm("Hi."), scripted_llm("Jordan | is tall")
+    graph = build_graph(llm=llm, persona="Be kind.", facts=facts, chat_log=log, learner=learner)
+    graph.invoke({"messages": [HumanMessage("remember that Alex likes coffee")], "stimulus": None}, config("t1"))
+    saved, logged, learned = len(facts.all()), len(log.recent()), len(learner.calls)
+
+    graph.invoke({"messages": [], "stimulus": "Jordan just came into view."}, config("t1"))
+
+    assert (len(facts.all()), len(log.recent()), len(learner.calls)) == (saved, logged, learned)
+    assert any("likes tea" in m.content for m in llm.calls[-1])

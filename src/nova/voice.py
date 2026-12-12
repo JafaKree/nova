@@ -4,19 +4,16 @@ The graph is the same one the text chat uses. Ears and Mouth are swappable,
 so a desk microphone and the robot's mic array plug in the same way.
 """
 
-import re
 import sys
 import uuid
-from collections.abc import Iterable, Iterator
 from typing import Protocol, TextIO
 
 import httpx
 from langgraph.graph.state import CompiledStateGraph
 
 from nova.cli import stream_reply
-
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
-NO_OLLAMA = "I can't reach my language model right now."
+from nova.prompts import NO_OLLAMA
+from nova.sentences import sentences
 
 
 class Ears(Protocol):
@@ -27,17 +24,6 @@ class Ears(Protocol):
 class Mouth(Protocol):
     def speak(self, text: str) -> None:
         """Say the text out loud and return when finished."""
-
-
-def sentences(pieces: Iterable[str]) -> Iterator[str]:
-    """Regroup streamed text pieces into whole sentences, so speech can start early."""
-    buffer = ""
-    for piece in pieces:
-        buffer += piece
-        *done, buffer = SENTENCE_END.split(buffer)
-        yield from (s.strip() for s in done if s.strip())
-    if buffer.strip():
-        yield buffer.strip()
 
 
 def run_voice(

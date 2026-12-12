@@ -12,6 +12,7 @@ dependencies = [
 
 [project.scripts]
 nova = "nova.cli:main"
+nova-awake = "nova.awake:main"
 nova-voice = "nova.ears:main"
 nova-setup = "nova.voice_setup:main"
 
