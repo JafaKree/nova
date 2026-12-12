@@ -1,8 +1,9 @@
 from array import array
+from urllib.error import URLError
 
 import pytest
 
-from nova.listening import LoudnessDetector, loudness, utterances
+from nova.listening import LoudnessDetector, MicEars, loudness, utterances
 
 QUIET = array("h", [0] * 480).tobytes()
 LOUD = array("h", [3000, -3000] * 240).tobytes()
@@ -66,3 +67,27 @@ def test_long_speech_is_cut_at_the_limit():
 
 def test_unfinished_speech_is_not_yielded():
     assert cut(frames((LOUD, 20))) == []
+
+
+def test_listen_returns_text_for_each_utterance():
+    ears = MicEars([b"a", b"b"], {b"a": "lights on", b"b": "thanks"}.get)
+
+    assert [ears.listen(), ears.listen(), ears.listen()] == ["lights on", "thanks", None]
+
+
+def test_empty_transcripts_are_skipped():
+    ears = MicEars([b"noise", b"a"], {b"noise": "", b"a": "hello"}.get)
+
+    assert ears.listen() == "hello"
+
+
+def test_server_down_is_reported_and_listening_continues(capsys):
+    def to_text(audio: bytes) -> str:
+        if audio == b"first":
+            raise URLError("connection refused")
+        return "hello"
+
+    ears = MicEars([b"first", b"second"], to_text)
+
+    assert ears.listen() == "hello"
+    assert "Can't reach the speech-to-text server" in capsys.readouterr().out
