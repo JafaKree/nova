@@ -1,12 +1,10 @@
 import io
-import threading
 import time
 
-import pytest
 from conftest import RecordingChatModel
 
 from nova import awake
-from nova.body import FakeBody, PrintBody
+from nova.body import FakeBody
 from nova.events import EventBus
 from nova.graph import build_graph
 from nova.settings import Settings
@@ -53,28 +51,26 @@ def test_wire_gives_the_mind_an_arbiter_only_with_a_body():
     assert awake.wire(factory(["Hi."]), FakeBody(), bus, world, out).arbiter is not None
 
 
-def test_make_body_choices():
-    out, bus = io.StringIO(), EventBus()
-    assert awake.make_body(Settings(body="none"), bus, out, threading.Event()) is None
-    assert isinstance(awake.make_body(Settings(body="fake"), bus, out, threading.Event()), PrintBody)
-
-
-def test_listening_session_speaks_through_the_mouth(monkeypatch):
+def test_listening_session_speaks_through_the_mouth():
     spoken = []
 
     class Mouth:
         def speak(self, text):
             spoken.append(text)
 
-    monkeypatch.setattr(awake, "start_hearing", lambda *args: Mouth())
+    class Parts:
+        make_body = staticmethod(lambda *args: None)
+        make_ears = staticmethod(lambda *args: Ears())
+        make_mouth = staticmethod(lambda *args: Mouth())
+        start_direction = staticmethod(lambda *args: False)
+
+    class Ears:
+        def listen(self):
+            time.sleep(5)
+
     out = io.StringIO()
 
-    awake.run(scripted(["hello", "/quit"]), out, Settings(body="none", listen=True), factory(["Hi Alex."]))
+    awake.run(scripted(["hello", "/quit"]), out, Settings(body="none", listen=True), factory(["Hi Alex."]), Parts)
 
     assert spoken == ["Hi Alex."]
     assert "Nova: Hi Alex." in out.getvalue()
-
-
-def test_chassis_body_needs_a_serial_port():
-    with pytest.raises(SystemExit):
-        awake.make_body(Settings(body="chassis"), EventBus(), io.StringIO(), threading.Event())

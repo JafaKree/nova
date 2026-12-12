@@ -1,9 +1,4 @@
-"""Reflexes: head movements that happen without thinking.
-
-A fresh sound turns the head toward it; a face in view keeps the head
-pointed at it, whichever of the two is newer. They run every arbiter tick
-and never wait for the language model.
-"""
+"""Head reflexes: turn to a fresh sound, or keep a face in view, whichever is newer."""
 
 from nova.body import clamp_head
 from nova.world import Snapshot

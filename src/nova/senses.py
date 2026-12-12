@@ -1,27 +1,15 @@
-"""Senses that run in their own threads and put events on the bus.
-
-- keyboard: each typed line is speech. /stop halts the body, /hush and
-  /unhush turn curiosity off and on, /quit ends the session.
-- ears: anything with a blocking `listen()` that returns text (or None to
-  end), such as the voice loop's Ears.
-- curiosity: every 30 to 90 seconds of quiet, a tick, so Nova can choose to
-  do something on her own.
-"""
+"""Senses on their own threads: the keyboard, any Ears, and a curiosity tick after a quiet spell."""
 
 import random
 import threading
 from collections.abc import Callable
-from typing import Protocol
 
 from nova import events
 from nova.events import Event, EventBus
+from nova.parts import Ears
 from nova.world import World
 
 QUIT_WORDS = {"/quit", "/exit"}
-
-
-class Listener(Protocol):
-    def listen(self) -> str | None: ...
 
 
 def keyboard(input_fn: Callable[[str], str], bus: EventBus, world: World) -> None:
@@ -42,7 +30,7 @@ def keyboard(input_fn: Callable[[str], str], bus: EventBus, world: World) -> Non
             bus.put(Event(events.SPEECH, "keyboard", {"text": text}))
 
 
-def ears(listener: Listener, bus: EventBus) -> None:
+def ears(listener: Ears, bus: EventBus) -> None:
     for heard in iter(listener.listen, None):
         if heard.strip():
             bus.put(Event(events.SPEECH, "voice", {"text": heard.strip()}))

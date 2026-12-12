@@ -1,30 +1,17 @@
-"""Hearing and speaking for nova-awake, written against the Ears/Mouth shapes only.
-
-- LoudTap watches mic frames on their way to speech detection and puts a loud
-  sound event on the bus for a sudden bang or shout.
-- EchoGuard drops anything heard while Nova is talking (or just after), so she
-  doesn't answer her own voice. NOVA_BARGE_IN=1 lets it through, for a mic
-  that cancels her echo itself.
-- WorldMouth marks Nova as speaking in the world state while she talks.
-"""
+"""Hearing while awake: loud sounds become events, and Nova's own voice is not heard as speech."""
 
 from collections.abc import Callable, Iterable, Iterator
-from typing import Protocol
 
 from nova import events
 from nova.events import Event, EventBus
 from nova.listening import loudness
-from nova.senses import Listener
+from nova.parts import Ears, Mouth
 from nova.world import World
 
 LOUD_RMS = 8000.0
 LOUD_GAP = 2.0
 ECHO_TAIL = 1.0
 FRESH_DIRECTION = 2.0
-
-
-class Speaker(Protocol):
-    def speak(self, text: str) -> None: ...
 
 
 class LoudTap:
@@ -51,7 +38,7 @@ class LoudTap:
 
 
 class EchoGuard:
-    def __init__(self, ears: Listener, world: World, barge_in: bool = False) -> None:
+    def __init__(self, ears: Ears, world: World, barge_in: bool = False) -> None:
         self.ears, self.world, self.barge_in = ears, world, barge_in
 
     def listen(self) -> str | None:
@@ -66,7 +53,7 @@ class EchoGuard:
 
 
 class WorldMouth:
-    def __init__(self, mouth: Speaker, world: World, out: Callable[[str], None] | None = None) -> None:
+    def __init__(self, mouth: Mouth, world: World, out: Callable[[str], None] | None = None) -> None:
         self.mouth, self.world, self.out = mouth, world, out
 
     def __call__(self, text: str) -> None:
@@ -77,4 +64,3 @@ class WorldMouth:
             self.mouth.speak(text)
         finally:
             self.world.set(speaking=False, last_spoke_at=self.world.snapshot().now)
-

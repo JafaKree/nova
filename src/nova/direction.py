@@ -1,13 +1,5 @@
-"""Sound direction from the USB mic array, as sound events on the bus.
-
-The array reports where speech is coming from through a vendor USB control
-request (resource 20, command 18): two little-endian uint16 values, the angle
-0 to 359 and 1 if speech is heard. It is read here with a plain Linux usbfs
-ioctl, standard library only. On other systems the sense is simply off.
-
-NOVA_MIC_ARRAY_USB names the array by its USB id. Its zero and turning
-direction depend on how it is mounted, so NOVA_DOA_OFFSET and
-NOVA_DOA_REVERSED map it to Nova's frame: 0 straight ahead, positive right.
+"""Sound direction from a USB mic array (vendor request resource 20, command 18), read with a
+Linux usbfs ioctl and put on the bus as sound events. Off on other systems.
 """
 
 import ctypes

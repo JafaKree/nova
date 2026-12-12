@@ -78,8 +78,7 @@ def test_barge_in_lets_everything_through():
 
 
 def test_world_mouth_marks_speaking_and_shows_the_text():
-    clock = Clock()
-    world = World(clock)
+    world = World(lambda: 10.0)
     seen, shown = [], []
 
     class Mouth:

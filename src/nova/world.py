@@ -1,9 +1,4 @@
-"""World state: what is true right now, shared by the mind and the behaviors.
-
-Senses write it (through `apply`), and the mind and the behavior arbiter read
-consistent copies with `snapshot`. It is "now", not history, so it is never
-saved with the conversation. `summary` is the short line the chat model sees.
-"""
+"""What is true right now, shared by the mind and the arbiter. Never saved with the conversation."""
 
 import threading
 import time

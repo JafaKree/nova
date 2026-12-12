@@ -11,26 +11,14 @@ import uuid
 from collections.abc import Callable, Iterator
 from typing import TextIO
 
-import httpx
-from langchain_core.messages import HumanMessage
 from langgraph.graph.state import CompiledStateGraph
 
 from nova.graph import start_session
+from nova.llm import OFFLINE
+from nova.replies import stream_reply
 from nova.settings import load_settings
 
 QUIT_WORDS = {"/quit", "/exit"}
-# ChatOllama surfaces "Ollama is not running" as httpx.ConnectError;
-# the ollama library itself may raise the built-in ConnectionError.
-
-
-def stream_reply(graph: CompiledStateGraph, text: str, thread_id: str) -> Iterator[str]:
-    """Send one user message and yield the reply's text pieces as they arrive."""
-    config = {"configurable": {"thread_id": thread_id}}
-    for chunk, meta in graph.stream(
-        {"messages": [HumanMessage(text)]}, config, stream_mode="messages"
-    ):
-        if meta.get("langgraph_node") == "chat" and chunk.content:
-            yield chunk.content
 
 
 def user_messages(input_fn: Callable[[str], str], out: TextIO) -> Iterator[str]:
@@ -64,7 +52,7 @@ def run(
                 print(piece, end="", file=out, flush=True)
         except KeyboardInterrupt:
             print(" [stopped]", end="", file=out)
-        except (ConnectionError, httpx.ConnectError):
+        except OFFLINE:
             url = load_settings().ollama_url
             print(f"\n(Can't reach Ollama at {url}. Is it running?)", end="", file=out)
         print(file=out)

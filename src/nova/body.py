@@ -1,8 +1,6 @@
-"""The body Nova moves: wheels (tracks) and a pan-tilt head.
+"""The body Nova moves, and the hard limits every body obeys.
 
-Directions follow two conventions on purpose, because the hardware does:
-`angular` is radians per second with positive turning left (as in ROS),
-while `pan` is degrees with positive looking right (as the pan-tilt expects).
+`angular` is rad/s with positive turning left; `pan` is degrees with positive looking right.
 """
 
 from dataclasses import dataclass

@@ -106,3 +106,4 @@ def test_mouth_without_a_server_reports_it_and_stays_quiet(speaker, capsys):
 
     assert speaker == []
     assert "Can't reach the text-to-speech server" in capsys.readouterr().out
+

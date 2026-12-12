@@ -1,15 +1,7 @@
-"""The behavior arbiter: Nova's fast loop, ten times a second, no language model.
+"""The fast loop (10 Hz, no model): safety first, then head reflexes, then the active behavior.
 
-Each tick, in priority order:
-1. Safety: a stop holds everything still; a close obstacle blocks driving
-   forward; without a fresh range reading, forward speed is kept to a crawl;
-   she never reverses, since nothing watches behind her; speeds are clipped;
-   a behavior that runs longer than a minute is ended.
-2. Reflexes: the head turns to a fresh sound or follows a face.
-3. The active behavior: what the mind asked for.
-
-The mind changes the behavior with `set_behavior`. When a behavior ends, a
-behavior_done event goes on the bus so the mind can hear about it.
+Safety: a stop holds still, a close obstacle blocks forward driving, forward is a crawl without
+range sensing, and a behavior ends after BEHAVIOR_TIMEOUT. Finished behaviors go on the bus.
 """
 
 import threading

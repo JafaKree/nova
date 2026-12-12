@@ -48,3 +48,4 @@ class KokoroMouth:
             print(f"(Can't reach the text-to-speech server: {error.reason})")
             return
         play(audio, device=self.device)
+

@@ -1,9 +1,14 @@
 """Builds the chat model Nova talks to."""
 
+import httpx
 from langchain_core.language_models import BaseChatModel
 from langchain_ollama import ChatOllama
 
 from nova.settings import Settings
+
+# ChatOllama reports "Ollama is not running" as httpx.ConnectError; the
+# ollama library itself may raise the built-in ConnectionError.
+OFFLINE = (ConnectionError, httpx.ConnectError)
 
 
 def make_llm(settings: Settings) -> BaseChatModel:

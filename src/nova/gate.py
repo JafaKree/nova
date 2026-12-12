@@ -1,11 +1,4 @@
-"""The salience gate: which events are worth waking the mind for.
-
-Fixed rules with cooldowns. Being spoken to always gets through. Other events
-pass only if their kind (and subject) hasn't come through recently, and not
-more often than `min_gap` seconds overall, so Nova doesn't chatter.
-Everything else still updates the world state and can still drive reflexes;
-the gate only decides what the language model hears about.
-"""
+"""Decides which events wake the mind: speech always; others by fixed rules with cooldowns."""
 
 from dataclasses import dataclass
 
