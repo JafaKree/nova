@@ -78,3 +78,28 @@ def test_memory_is_cleared_when_the_next_turn_matches_nothing(fake_llm):
     graph.invoke({"messages": [HumanMessage("thanks")]}, config("t1"))
 
     assert not any("spare keys" in m.content for m in fake_llm.calls[1] if m.type == "system")
+
+
+def test_remember_then_recall_in_a_later_chat(fake_llm):
+    facts = FactStore()
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=facts)
+
+    graph.invoke({"messages": [HumanMessage("Remember that Acme delivers on Fridays")]}, config("t1"))
+    graph.invoke({"messages": [HumanMessage("When does Acme deliver?")]}, config("t2"))
+
+    first_notes = [m.content for m in fake_llm.calls[0] if m.type == "system"]
+    assert any("saved this to memory: Acme delivers on Fridays" in n for n in first_notes)
+    later_notes = [m.content for m in fake_llm.calls[1] if m.type == "system"]
+    assert any("- Acme delivers on Fridays" in n for n in later_notes)
+    assert not any("saved this to memory" in n for n in later_notes)
+
+
+def test_forgotten_facts_are_not_recalled(fake_llm):
+    facts = FactStore()
+    facts.add("Acme", "delivers on Fridays")
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=facts)
+
+    graph.invoke({"messages": [HumanMessage("Forget Acme")]}, config("t1"))
+
+    assert facts.all() == []
+    assert not any("- Acme" in m.content for m in fake_llm.calls[0] if m.type == "system")

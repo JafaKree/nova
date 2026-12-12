@@ -11,15 +11,18 @@ from nova.state import NovaState
 def make_chat_node(llm: BaseChatModel, persona: str) -> Callable[[NovaState], dict]:
     """Return a node that replies to the conversation in Nova's voice.
 
-    The persona, and any memory recalled this turn, are prepended as system
+    The persona, and this turn's memory notes, are prepended as system
     messages on every call and never written to `messages`, so the saved
     history stays pure conversation.
     """
     system = SystemMessage(content=persona)
 
     def chat(state: NovaState) -> dict:
-        memory = state.get("memory")
-        notes = [SystemMessage(content=memory)] if memory else []
+        notes = [
+            SystemMessage(content=note)
+            for note in (state.get("memory_action"), state.get("memory"))
+            if note
+        ]
         reply = llm.invoke([system, *notes, *state["messages"]])
         return {"messages": [reply]}
 

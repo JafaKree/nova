@@ -44,3 +44,11 @@ def test_chat_skips_empty_memory(fake_llm):
     chat({"messages": [HumanMessage("hello")], "memory": ""})
 
     assert len(fake_llm.calls[0]) == 2
+
+
+def test_chat_puts_memory_action_before_recalled_facts(fake_llm):
+    chat = make_chat_node(fake_llm, persona="Be kind.")
+
+    chat({"messages": [HumanMessage("hi")], "memory_action": "Saved.", "memory": "Facts."})
+
+    assert [m.content for m in fake_llm.calls[0][:3]] == ["Be kind.", "Saved.", "Facts."]

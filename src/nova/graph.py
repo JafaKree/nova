@@ -1,4 +1,4 @@
-"""Builds Nova's LangGraph: START -> recall -> chat -> END."""
+"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> END."""
 
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -10,6 +10,7 @@ from nova.facts import FactStore
 from nova.llm import make_llm
 from nova.nodes.chat import make_chat_node
 from nova.nodes.recall import make_recall_node
+from nova.nodes.remember import make_remember_node
 from nova.persona import load_persona
 from nova.settings import load_settings
 from nova.state import NovaState
@@ -31,9 +32,11 @@ def build_graph(
     facts = facts if facts is not None else FactStore(load_settings().db_path)
 
     builder = StateGraph(NovaState)
+    builder.add_node("remember", make_remember_node(facts))
     builder.add_node("recall", make_recall_node(facts))
     builder.add_node("chat", make_chat_node(llm, persona))
-    builder.add_edge(START, "recall")
+    builder.add_edge(START, "remember")
+    builder.add_edge("remember", "recall")
     builder.add_edge("recall", "chat")
     builder.add_edge("chat", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
