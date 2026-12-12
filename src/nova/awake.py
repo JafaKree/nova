@@ -26,6 +26,8 @@ def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Ev
     if settings.body == "chassis":
         from nova.chassis import ChassisBody, SerialLink
 
+        if not settings.serial_port:
+            raise SystemExit("NOVA_BODY=chassis needs NOVA_SERIAL set to the chassis's serial port.")
         body = ChassisBody(SerialLink(settings.serial_port), bus)
         senses.start(body.listen, stop, name="chassis")
         return body

@@ -98,6 +98,11 @@ def test_the_body_clamps_speeds_and_head_angles_itself():
     link.sent.clear()
 
     body.drive(5, -9)
+    body.drive(-0.2, 0)
     body.look(0, 200)
 
-    assert link.sent == [{"T": 13, "X": 0.3, "Z": -1.0}, {"T": 133, "X": 0, "Y": 90, "SPD": 0, "ACC": 0}]
+    assert link.sent == [
+        {"T": 13, "X": 0.3, "Z": -1.0},
+        {"T": 13, "X": 0.0, "Z": 0},
+        {"T": 133, "X": 0, "Y": 90, "SPD": 0, "ACC": 0},
+    ]

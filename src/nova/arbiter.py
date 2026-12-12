@@ -16,7 +16,7 @@ import threading
 
 from nova import events, reflexes
 from nova.behaviors import BEHAVIORS, Behavior
-from nova.body import MAX_ANGULAR, MAX_LINEAR, Body, Command
+from nova.body import Body, Command, clamp_head, limit_drive
 from nova.events import Event, EventBus
 from nova.world import Snapshot, World
 
@@ -110,8 +110,7 @@ class Arbiter:
             self.bus.put(Event(events.BEHAVIOR_DONE, "arbiter", {"behavior": behavior.name, "result": result}))
 
     def _safe(self, c: Command, s: Snapshot) -> tuple[Command, bool]:
-        linear = reflexes.clamp(c.linear, 0.0, MAX_LINEAR)
-        angular = reflexes.clamp(c.angular, -MAX_ANGULAR, MAX_ANGULAR)
+        linear, angular = limit_drive(c.linear, c.angular)
         seeing = s.obstacle_m is not None and s.age(s.obstacle_at) < OBSTACLE_FRESH
         blocked = seeing and s.obstacle_m < OBSTACLE_STOP_M and linear > 0
         if blocked:
@@ -120,7 +119,7 @@ class Arbiter:
             linear = min(linear, BLIND_LINEAR)
         head = reflexes.head(s, self._pan, self._tilt)
         if head is None and c.pan is not None:
-            head = reflexes.clamp_head(c.pan, c.tilt if c.tilt is not None else self._tilt)
+            head = clamp_head(c.pan, c.tilt if c.tilt is not None else self._tilt)
         pan, tilt = head if head is not None else (self._pan, self._tilt)
         return Command(linear, angular, pan, tilt), blocked
 

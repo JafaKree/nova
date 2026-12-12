@@ -11,6 +11,7 @@ someone speaks while Nova is talking, she stops after the current sentence.
 import re
 import uuid
 from collections.abc import Callable, Iterator
+from typing import Protocol
 
 import httpx
 from langchain_core.messages import HumanMessage
@@ -25,7 +26,12 @@ from nova.world import World
 
 DIRECTIVE = re.compile(r"\[do:\s*([a-z_]+)\s*([^\]]*)\]", re.IGNORECASE)
 STOP_WORDS = {"stop", "halt", "freeze", "stop nova", "nova stop"}
-NO_OLLAMA = "I can't reach my language model right now."
+
+
+class Actions(Protocol):
+    def set_behavior(self, name: str, goal: str = "") -> bool: ...
+
+    def halt(self) -> None: ...
 
 
 class Mind:
@@ -35,7 +41,7 @@ class Mind:
         bus: EventBus,
         world: World,
         say: Callable[[str], None],
-        arbiter=None,
+        arbiter: Actions | None = None,
         gate: Gate | None = None,
         thread_id: str | None = None,
     ) -> None:
@@ -79,7 +85,7 @@ class Mind:
                 if self.bus.urgent.is_set():
                     break
         except (ConnectionError, httpx.ConnectError):
-            self.say(NO_OLLAMA)
+            self.say(prompts.NO_OLLAMA)
 
     def _stream(self, run_input: dict) -> Iterator[str]:
         for chunk, meta in self.graph.stream(run_input, self.config, stream_mode="messages"):

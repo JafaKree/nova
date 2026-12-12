@@ -2,6 +2,7 @@ import io
 import threading
 import time
 
+import pytest
 from conftest import RecordingChatModel
 
 from nova import awake
@@ -72,3 +73,8 @@ def test_listening_session_speaks_through_the_mouth(monkeypatch):
 
     assert spoken == ["Hi Alex."]
     assert "Nova: Hi Alex." in out.getvalue()
+
+
+def test_chassis_body_needs_a_serial_port():
+    with pytest.raises(SystemExit):
+        awake.make_body(Settings(body="chassis"), EventBus(), io.StringIO(), threading.Event())
