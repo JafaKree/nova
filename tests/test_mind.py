@@ -5,7 +5,7 @@ from nova import events
 from nova.events import Event, EventBus
 from nova.gate import Gate
 from nova.graph import build_graph
-from nova.mind import Mind, is_stop, sentences
+from nova.mind import Mind, is_stop
 from nova.world import World
 
 
@@ -128,6 +128,3 @@ def test_is_stop():
     assert is_stop(Event(events.STOP))
     assert not is_stop(speech("don't stop the music"))
 
-
-def test_sentences_regroups_pieces():
-    assert list(sentences(["Hel", "lo. How", " are you?", "\n[do: idle]"])) == ["Hello.", "How are you?", "[do: idle]"]

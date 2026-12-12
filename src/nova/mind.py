@@ -10,7 +10,7 @@ someone speaks while Nova is talking, she stops after the current sentence.
 
 import re
 import uuid
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 
 import httpx
 from langchain_core.messages import HumanMessage
@@ -20,9 +20,9 @@ from nova import events, prompts
 from nova.behaviors import BEHAVIORS
 from nova.events import Event, EventBus
 from nova.gate import Attention, Gate
+from nova.voice import sentences
 from nova.world import World
 
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 DIRECTIVE = re.compile(r"\[do:\s*([a-z_]+)\s*([^\]]*)\]", re.IGNORECASE)
 STOP_WORDS = {"stop", "halt", "freeze", "stop nova", "nova stop"}
 NO_OLLAMA = "I can't reach my language model right now."
@@ -109,13 +109,3 @@ def is_stop(event: Event) -> bool:
     words = re.sub(r"[^a-z ]", "", event.data.get("text", "").lower()).strip()
     return words in STOP_WORDS
 
-
-def sentences(pieces: Iterable[str]) -> Iterator[str]:
-    """Regroup streamed text pieces into whole sentences, so speech can start early."""
-    buffer = ""
-    for piece in pieces:
-        buffer += piece
-        *done, buffer = SENTENCE_END.split(buffer)
-        yield from (s.strip() for s in done if s.strip())
-    if buffer.strip():
-        yield buffer.strip()
