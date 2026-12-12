@@ -3,7 +3,7 @@
 from collections.abc import Callable, Iterable, Iterator
 from urllib.error import URLError
 
-from nova.graph import build_graph
+from nova.graph import start_session
 from nova.listening import LoudnessDetector, utterances
 from nova.mic import mic_frames, pick_device
 from nova.settings import load_settings
@@ -37,6 +37,7 @@ def main() -> None:
     mouth = KokoroMouth(settings.tts_url, settings.voice, pick_device(settings.speaker))
     print("Nova is listening. Press Ctrl+C to stop.")
     try:
-        run_voice(build_graph(), ears, mouth)
+        graph, thread_id = start_session()
+        run_voice(graph, ears, mouth, thread_id=thread_id)
     except KeyboardInterrupt:
         print("\nBye for now.")

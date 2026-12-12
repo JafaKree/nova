@@ -25,6 +25,19 @@ class RecordingChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=text))])
 
 
+@pytest.fixture(autouse=True)
+def memory_in_tmp(tmp_path, monkeypatch):
+    monkeypatch.setenv("NOVA_DB", str(tmp_path / "nova.db"))
+
+
 @pytest.fixture
 def fake_llm() -> RecordingChatModel:
     return RecordingChatModel(replies=["Hi Alex!", "Still here."], calls=[])
+
+
+@pytest.fixture
+def scripted_llm():
+    def make(*replies: str) -> RecordingChatModel:
+        return RecordingChatModel(replies=list(replies), calls=[])
+
+    return make

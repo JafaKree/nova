@@ -1,7 +1,12 @@
-from langchain_core.messages import HumanMessage, SystemMessage
+from datetime import UTC, datetime
 
-from nova.graph import build_graph
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+
+from nova.chat_log import ChatLog
+from nova.facts import FactStore
+from nova.graph import build_graph, start_session
 from nova.persona import PERSONA_PATH, load_persona
+from nova.settings import load_settings
 
 
 def config(thread_id: str) -> dict:
@@ -55,3 +60,82 @@ def test_default_build_needs_no_running_ollama():
     graph = build_graph()
 
     assert "chat" in graph.nodes
+
+
+def test_related_facts_reach_the_model_but_not_the_history(fake_llm):
+    facts = FactStore()
+    facts.add("The spare keys", "are in the kitchen drawer")
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=facts)
+
+    result = graph.invoke({"messages": [HumanMessage("where are the spare keys?")]}, config("t1"))
+
+    assert "- The spare keys are in the kitchen drawer" in fake_llm.calls[0][1].content
+    assert [m.type for m in result["messages"]] == ["human", "ai"]
+
+
+def test_memory_is_cleared_when_the_next_turn_matches_nothing(fake_llm):
+    facts = FactStore()
+    facts.add("The spare keys", "are in the kitchen drawer")
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=facts)
+
+    graph.invoke({"messages": [HumanMessage("where are the spare keys?")]}, config("t1"))
+    graph.invoke({"messages": [HumanMessage("thanks")]}, config("t1"))
+
+    assert not any("spare keys" in m.content for m in fake_llm.calls[1] if m.type == "system")
+
+
+def test_remember_then_recall_in_a_later_chat(fake_llm):
+    facts = FactStore()
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=facts)
+
+    graph.invoke({"messages": [HumanMessage("Remember that Acme delivers on Fridays")]}, config("t1"))
+    graph.invoke({"messages": [HumanMessage("When does Acme deliver?")]}, config("t2"))
+
+    first_notes = [m.content for m in fake_llm.calls[0] if m.type == "system"]
+    assert any("saved this to memory: Acme delivers on Fridays" in n for n in first_notes)
+    later_notes = [m.content for m in fake_llm.calls[1] if m.type == "system"]
+    assert any("- Acme delivers on Fridays" in n for n in later_notes)
+    assert not any("saved this to memory" in n for n in later_notes)
+
+
+def test_forgotten_facts_are_not_recalled(fake_llm):
+    facts = FactStore()
+    facts.add("Acme", "delivers on Fridays")
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=facts)
+
+    graph.invoke({"messages": [HumanMessage("Forget Acme")]}, config("t1"))
+
+    assert facts.all() == []
+    assert not any("- Acme" in m.content for m in fake_llm.calls[0] if m.type == "system")
+
+
+def test_each_turn_is_written_to_the_chat_log(fake_llm):
+    log = ChatLog()
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=FactStore(), chat_log=log)
+
+    graph.invoke({"messages": [HumanMessage("hello")]}, config("t1"))
+
+    assert [m.text for m in log.recent()] == ["hello", "Hi Alex!"]
+
+
+def test_a_new_session_picks_up_where_the_last_left_off():
+    earlier = ChatLog(load_settings().db_path)
+    earlier.add(HumanMessage("my name is Alex"))
+    earlier.add(AIMessage("Noted, Alex."))
+    earlier.close()
+
+    graph, thread_id = start_session()
+
+    messages = graph.get_state(config(thread_id)).values["messages"]
+    assert [m.text for m in messages] == ["my name is Alex", "Noted, Alex."]
+
+
+def test_a_new_session_lets_stale_learned_facts_expire():
+    facts = FactStore(load_settings().db_path, now=lambda: datetime(2020, 1, 1, tzinfo=UTC))
+    facts.add("Acme", "delivers on Fridays", source="learned")
+    facts.add("Jordan", "likes tea")
+    facts.close()
+
+    start_session()
+
+    assert [f.subject for f in FactStore(load_settings().db_path).all()] == ["Jordan"]
