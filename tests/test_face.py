@@ -10,6 +10,7 @@ def test_null_face_accepts_known_names_and_cards():
     face.react("nod")
     face.card(ClockCard())
     face.card(None)
+    face.close()
 
 
 @pytest.mark.parametrize("call", ["show", "react"])

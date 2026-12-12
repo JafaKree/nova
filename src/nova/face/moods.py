@@ -1,8 +1,4 @@
-"""Nova's moods: how the two eyes, cheeks and small extras look.
-
-A mood is static. Pose (gaze, blink, squash, bob) is layered on top by the
-animator, so every mood can blink, look around and react the same way.
-"""
+"""Nova's moods: how the eyes, cheeks and extras look; pose is layered on top by the animator."""
 
 import math
 from dataclasses import dataclass, field

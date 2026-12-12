@@ -2,7 +2,9 @@
 
 import sys
 import time
+from collections.abc import Callable
 
+from nova.face import Face
 from nova.face.cards import (
     BatteryCard,
     ClockCard,
@@ -13,29 +15,33 @@ from nova.face.cards import (
 )
 from nova.face.moods import MOODS
 from nova.face.reactions import REACTIONS
-from nova.face.tk_screen import TkFace
+
+
+def preview(face: Face, sleep: Callable[[float], None] = time.sleep, now: float = 0.0) -> None:
+    for mood in MOODS:
+        print("mood:", mood)
+        face.show(mood)
+        sleep(2.5)
+    face.show("idle")
+    for reaction in REACTIONS:
+        print("reaction:", reaction)
+        face.react(reaction)
+        sleep(2.0)
+    cards = [ClockCard(), TimerCard(now + 95, 300, "Tea"), NoteCard("Take the bins out before 8", "Reminder"),
+             BatteryCard(18), VolumeCard(60), OfflineCard()]
+    for card in cards:
+        print("card:", type(card).__name__)
+        face.card(card)
+        sleep(3.0)
+    face.card(None)
 
 
 def main(argv: list[str]) -> None:
+    from nova.face.tk_screen import TkFace
+
     face = TkFace(fullscreen="--window" not in argv)
     try:
-        for mood in MOODS:
-            print("mood:", mood)
-            face.show(mood)
-            time.sleep(2.5)
-        face.show("idle")
-        for reaction in REACTIONS:
-            print("reaction:", reaction)
-            face.react(reaction)
-            time.sleep(2.0)
-        now = time.monotonic()
-        cards = [ClockCard(), TimerCard(now + 95, 300, "Tea"), NoteCard("Take the bins out before 8", "Reminder"),
-                 BatteryCard(18), VolumeCard(60), OfflineCard()]
-        for card in cards:
-            print("card:", type(card).__name__)
-            face.card(card)
-            time.sleep(3.0)
-        face.card(None)
+        preview(face, now=time.monotonic())
         time.sleep(1.0)
     except KeyboardInterrupt:
         pass

@@ -1,8 +1,4 @@
-"""Short reactions: a few keyframes of pose (and sometimes mood) over time.
-
-Each keyframe is (seconds, pose values, mood or None). Values are blended
-linearly between keyframes; the mood switches when its keyframe is reached.
-"""
+"""Short reactions: keyframes of pose and optional mood, blended linearly."""
 
 from dataclasses import dataclass
 from itertools import pairwise

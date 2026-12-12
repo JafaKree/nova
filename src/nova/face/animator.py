@@ -1,8 +1,4 @@
-"""Turns mood, reactions and time into the shapes of one frame.
-
-Pure logic with an injected clock and random source, so it can be tested
-without a screen. The Tk window calls frame() about 30 times a second.
-"""
+"""Turns mood, reactions and time into one frame of shapes (pure logic, injected clock and rng)."""
 
 import math
 import random

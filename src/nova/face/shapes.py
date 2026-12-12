@@ -1,8 +1,4 @@
-"""Drawing primitives for the face screen, in an 800 x 480 design space.
-
-Moods, reactions and cards all produce lists of these shapes. A renderer
-(the Tk window, or a test fake) only has to know how to draw five kinds.
-"""
+"""Drawing primitives for the face screen, in an 800 x 480 design space."""
 
 import math
 from dataclasses import dataclass

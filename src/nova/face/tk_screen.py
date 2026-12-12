@@ -1,9 +1,4 @@
-"""Draws the face full screen with tkinter (in the standard library).
-
-The window runs its own thread; show/react/card just queue a command, so
-the voice loop never waits on drawing. On Linux, tkinter may need the
-python3-tk package.
-"""
+"""Draws the face full screen with tkinter in its own thread (Linux may need python3-tk)."""
 
 import gc
 import queue
@@ -11,10 +6,10 @@ import threading
 import time
 from typing import Any
 
-from nova.face import _check
 from nova.face.animator import Animator
 from nova.face.cards import Card
 from nova.face.moods import MOODS
+from nova.face.names import check_name
 from nova.face.reactions import REACTIONS
 from nova.face.shapes import (
     BACKGROUND,
@@ -66,11 +61,11 @@ class TkFace:
         self._thread.start()
 
     def show(self, mood: str) -> None:
-        _check(mood, MOODS)
+        check_name(mood, MOODS)
         self._inbox.put(("mood", mood))
 
     def react(self, reaction: str) -> None:
-        _check(reaction, REACTIONS)
+        check_name(reaction, REACTIONS)
         self._inbox.put(("react", reaction))
 
     def card(self, card: Card | None) -> None:
