@@ -6,11 +6,7 @@ does) and returns raw 16-bit mono samples at 24 kHz.
 
 import json
 import urllib.request
-from collections.abc import Callable
 from urllib.error import URLError
-
-from nova.parts import Mouth
-from nova.world import World
 
 KOKORO_RATE = 24000
 TIMEOUT_SECONDS = 30
@@ -53,16 +49,3 @@ class KokoroMouth:
             return
         play(audio, device=self.device)
 
-
-class WorldMouth:
-    def __init__(self, mouth: Mouth, world: World, out: Callable[[str], None] | None = None) -> None:
-        self.mouth, self.world, self.out = mouth, world, out
-
-    def __call__(self, text: str) -> None:
-        if self.out:
-            self.out(text)
-        self.world.set(speaking=True)
-        try:
-            self.mouth.speak(text)
-        finally:
-            self.world.set(speaking=False, last_spoke_at=self.world.snapshot().now)

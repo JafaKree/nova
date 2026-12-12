@@ -14,7 +14,8 @@ from langgraph.graph.state import CompiledStateGraph
 from nova import events, prompts
 from nova.events import Event, EventBus, is_stop
 from nova.gate import Attention, Gate
-from nova.replies import OFFLINE, stream_run
+from nova.llm import OFFLINE
+from nova.replies import stream_run
 from nova.sentences import sentences
 from nova.world import World
 

@@ -2,7 +2,7 @@ from array import array
 
 from nova import events
 from nova.events import Event, EventBus
-from nova.hearing import EchoGuard, LoudTap
+from nova.hearing import EchoGuard, LoudTap, WorldMouth
 from nova.world import World
 
 
@@ -75,3 +75,18 @@ def test_barge_in_lets_everything_through():
     ears = ScriptedEars(world, [("wait", True)])
 
     assert EchoGuard(ears, world, barge_in=True).listen() == "wait"
+
+
+def test_world_mouth_marks_speaking_and_shows_the_text():
+    world = World(lambda: 10.0)
+    seen, shown = [], []
+
+    class Mouth:
+        def speak(self, text):
+            seen.append((text, world.snapshot().speaking))
+
+    WorldMouth(Mouth(), world, shown.append)("Hello.")
+
+    assert seen == [("Hello.", True)] and shown == ["Hello."]
+    s = world.snapshot()
+    assert not s.speaking and s.last_spoke_at == 10.0

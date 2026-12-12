@@ -2,13 +2,8 @@
 
 from collections.abc import Iterator
 
-import httpx
 from langchain_core.messages import HumanMessage
 from langgraph.graph.state import CompiledStateGraph
-
-# ChatOllama reports "Ollama is not running" as httpx.ConnectError; the
-# ollama library itself may raise the built-in ConnectionError.
-OFFLINE = (ConnectionError, httpx.ConnectError)
 
 
 def stream_run(graph: CompiledStateGraph, run_input: dict, thread_id: str) -> Iterator[str]:

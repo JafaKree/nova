@@ -10,9 +10,10 @@ from typing import TextIO
 
 from langgraph.graph.state import CompiledStateGraph
 
+from nova.llm import OFFLINE
 from nova.parts import Ears, Mouth
 from nova.prompts import NO_OLLAMA
-from nova.replies import OFFLINE, stream_reply
+from nova.replies import stream_reply
 from nova.sentences import sentences
 
 

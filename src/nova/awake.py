@@ -13,7 +13,6 @@ from nova.graph import build_graph
 from nova.mind import Mind
 from nova.parts import Mouth
 from nova.settings import Settings, load_settings
-from nova.speech import WorldMouth
 from nova.world import World
 
 
@@ -28,7 +27,7 @@ def wire(graph_factory, body: Body | None, bus: EventBus, world: World, out: Tex
     def context() -> str:
         return prompts.context_for(world.summary(), list(BEHAVIORS) if arbiter else None)
 
-    say = WorldMouth(mouth, world, show) if mouth is not None else show
+    say = hearing.WorldMouth(mouth, world, show) if mouth is not None else show
     return Mind(graph=graph_factory(context), bus=bus, world=world, say=say, arbiter=arbiter)
 
 
@@ -41,7 +40,7 @@ def run(input_fn=input, out: TextIO = sys.stdout, settings: Settings | None = No
     body = parts.make_body(settings, bus, out, stop)
     mouth = None
     if settings.listen:
-        ears = hearing.EchoGuard(parts.make_ears(settings, bus, world), world, settings.barge_in)
+        ears = hearing.EchoGuard(parts.make_ears(settings, hearing.LoudTap(bus, world)), world, settings.barge_in)
         senses.start(senses.ears, ears, bus, name="ears")
         parts.start_direction(settings, bus, stop, out)
         mouth = parts.make_mouth(settings)

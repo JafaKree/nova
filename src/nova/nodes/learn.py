@@ -10,8 +10,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from nova.facts import FactStore
+from nova.llm import OFFLINE
 from nova.nodes.recall import last_user_text
-from nova.replies import OFFLINE
 from nova.state import NovaState
 
 MAX_FACTS = 3

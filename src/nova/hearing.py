@@ -1,11 +1,11 @@
-"""Listening while awake: loud sounds become events, and Nova's own voice is not heard as speech."""
+"""Hearing while awake: loud sounds become events, and Nova's own voice is not heard as speech."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 from nova import events
 from nova.events import Event, EventBus
 from nova.listening import loudness
-from nova.parts import Ears
+from nova.parts import Ears, Mouth
 from nova.world import World
 
 LOUD_RMS = 8000.0
@@ -50,3 +50,17 @@ class EchoGuard:
     def _own_voice(self) -> bool:
         s = self.world.snapshot()
         return s.speaking or s.age(s.last_spoke_at) < ECHO_TAIL
+
+
+class WorldMouth:
+    def __init__(self, mouth: Mouth, world: World, out: Callable[[str], None] | None = None) -> None:
+        self.mouth, self.world, self.out = mouth, world, out
+
+    def __call__(self, text: str) -> None:
+        if self.out:
+            self.out(text)
+        self.world.set(speaking=True)
+        try:
+            self.mouth.speak(text)
+        finally:
+            self.world.set(speaking=False, last_spoke_at=self.world.snapshot().now)

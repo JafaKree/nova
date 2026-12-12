@@ -14,7 +14,8 @@ from typing import TextIO
 from langgraph.graph.state import CompiledStateGraph
 
 from nova.graph import start_session
-from nova.replies import OFFLINE, stream_reply
+from nova.llm import OFFLINE
+from nova.replies import stream_reply
 from nova.settings import load_settings
 
 QUIT_WORDS = {"/quit", "/exit"}

@@ -9,7 +9,6 @@ from nova.events import EventBus
 from nova.hearing import LoudTap
 from nova.parts import Ears, Mouth
 from nova.settings import Settings
-from nova.world import World
 
 
 def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Event) -> Body | None:
@@ -26,12 +25,14 @@ def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Ev
     return None
 
 
-def make_ears(settings: Settings, bus: EventBus, world: World) -> Ears:
+def make_ears(settings: Settings, tap: LoudTap | None = None) -> Ears:
     from nova.listening import LoudnessDetector, MicEars, utterances
     from nova.mic import mic_frames, pick_device
     from nova.whisper import transcribe
 
-    frames = LoudTap(bus, world).frames(mic_frames(pick_device(settings.mic)))
+    frames = mic_frames(pick_device(settings.mic))
+    if tap is not None:
+        frames = tap.frames(frames)
     return MicEars(utterances(frames, LoudnessDetector()), lambda audio: transcribe(audio, settings.whisper_url))
 
 

@@ -6,6 +6,7 @@ import pytest
 from nova import devices
 from nova.body import PrintBody
 from nova.events import EventBus
+from nova.hearing import LoudTap
 from nova.settings import Settings
 
 
@@ -32,6 +33,7 @@ def test_make_ears_and_mouth_build_without_touching_hardware():
     from nova.world import World
 
     settings = Settings(mic="2", speaker="headset", tts_url="http://127.0.0.1:1", voice="af_heart")
-    assert isinstance(devices.make_ears(settings, EventBus(), World()), MicEars)
+    assert isinstance(devices.make_ears(settings), MicEars)
+    assert isinstance(devices.make_ears(settings, LoudTap(EventBus(), World())), MicEars)
     mouth = devices.make_mouth(settings)
     assert isinstance(mouth, KokoroMouth) and mouth.device == "headset"
