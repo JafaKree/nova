@@ -53,15 +53,6 @@ class Mind:
         if is_stop(event):
             self.arbiter.halt()
 
-    def context(self) -> str:
-        parts = []
-        summary = self.world.summary()
-        if summary:
-            parts.append(prompts.WORLD.format(summary=summary))
-        if self.arbiter is not None:
-            parts.append(prompts.ACTIONS.format(behaviors=", ".join(sorted(BEHAVIORS))))
-        return "\n".join(parts)
-
     def run(self) -> None:
         while True:
             event = self.bus.get(timeout=0.5)
@@ -103,6 +94,17 @@ class Mind:
         if spoken:
             self.say(spoken)
             self.world.set(last_spoke_at=self.world.snapshot().now)
+
+
+def context_for(world: World, has_body: bool) -> str:
+    """The extra system text the chat model sees: the world summary, and actions if there is a body."""
+    parts = []
+    summary = world.summary()
+    if summary:
+        parts.append(prompts.WORLD.format(summary=summary))
+    if has_body:
+        parts.append(prompts.ACTIONS.format(behaviors=", ".join(sorted(BEHAVIORS))))
+    return "\n".join(parts)
 
 
 def is_stop(event: Event) -> bool:

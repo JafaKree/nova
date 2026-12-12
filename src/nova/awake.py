@@ -15,7 +15,7 @@ from nova.arbiter import Arbiter
 from nova.body import Body, PrintBody
 from nova.events import EventBus
 from nova.graph import build_graph
-from nova.mind import Mind
+from nova.mind import Mind, context_for
 from nova.settings import Settings, load_settings
 from nova.world import World
 
@@ -63,9 +63,8 @@ def wire(graph_factory, body: Body | None, bus: EventBus, world: World, out: Tex
         print(f"Nova: {text}", file=out, flush=True)
 
     say = hearing.WorldMouth(mouth, world, show) if mouth is not None else show
-    mind = Mind(graph=None, bus=bus, world=world, say=say, arbiter=arbiter)
-    mind.graph = graph_factory(mind.context)
-    return mind
+    graph = graph_factory(lambda: context_for(world, arbiter is not None))
+    return Mind(graph=graph, bus=bus, world=world, say=say, arbiter=arbiter)
 
 
 def run(input_fn=input, out: TextIO = sys.stdout, settings: Settings | None = None, graph_factory=None) -> None:

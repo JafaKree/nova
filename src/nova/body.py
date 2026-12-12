@@ -8,6 +8,9 @@ while `pan` is degrees with positive looking right (as the pan-tilt expects).
 from dataclasses import dataclass
 from typing import Protocol, TextIO
 
+MAX_LINEAR = 0.3
+MAX_ANGULAR = 1.0
+
 
 @dataclass(frozen=True)
 class Command:

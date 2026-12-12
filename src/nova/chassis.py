@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable
 
 from nova import events, reflexes
-from nova.arbiter import MAX_ANGULAR, MAX_LINEAR
+from nova.body import MAX_ANGULAR, MAX_LINEAR
 from nova.events import Event, EventBus
 
 BAUD = 115200

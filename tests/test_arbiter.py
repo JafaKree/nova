@@ -3,9 +3,9 @@ import threading
 import pytest
 
 from nova import events
-from nova.arbiter import BLIND_LINEAR, MAX_ANGULAR, MAX_LINEAR, Arbiter
+from nova.arbiter import BLIND_LINEAR, Arbiter
 from nova.behaviors import Behavior
-from nova.body import Command, FakeBody
+from nova.body import MAX_ANGULAR, MAX_LINEAR, Command, FakeBody
 from nova.events import Event, EventBus
 from nova.world import World
 
@@ -73,12 +73,12 @@ def test_close_obstacle_blocks_forward_but_not_turning_and_ends_the_behavior():
     assert done[0].kind == events.BEHAVIOR_DONE and "blocked" in done[0].data["result"]
 
 
-def test_without_a_fresh_range_reading_forward_is_a_crawl():
+def test_without_a_fresh_range_reading_forward_is_a_crawl_and_reverse_never_happens():
     r = Rig()
     r.world.apply(Event(events.OBSTACLE, data={"distance": 0.2}, at=0.0))
     r.clock.now = 5.0
     assert run_fixed(r.arbiter, Command(linear=0.2)).linear == BLIND_LINEAR
-    assert run_fixed(Rig().arbiter, Command(linear=-0.2)).linear == -0.2
+    assert run_fixed(Rig().arbiter, Command(linear=-0.2)).linear == 0.0
     assert drained(r.bus) == []
 
 
@@ -139,7 +139,7 @@ def test_behavior_timeout():
     r.arbiter.set_behavior("follow", "Alex")
     r.arbiter.tick()
     r.world.apply(Event(events.PERSON_SEEN, data={"name": "Alex", "x": 0, "size": 0.1}, at=0))
-    for t in range(1, 125):
+    for t in range(1, 65):
         r.clock.now = float(t)
         r.world.apply(Event(events.PERSON_SEEN, data={"name": "Alex", "x": 0, "size": 0.1}, at=r.clock.now))
         r.arbiter.tick()

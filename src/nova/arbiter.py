@@ -3,7 +3,8 @@
 Each tick, in priority order:
 1. Safety: a stop holds everything still; a close obstacle blocks driving
    forward; without a fresh range reading, forward speed is kept to a crawl;
-   speeds are clipped; a behavior that runs too long is ended.
+   she never reverses, since nothing watches behind her; speeds are clipped;
+   a behavior that runs longer than a minute is ended.
 2. Reflexes: the head turns to a fresh sound or follows a face.
 3. The active behavior: what the mind asked for.
 
@@ -15,16 +16,14 @@ import threading
 
 from nova import events, reflexes
 from nova.behaviors import BEHAVIORS, Behavior
-from nova.body import Body, Command
+from nova.body import MAX_ANGULAR, MAX_LINEAR, Body, Command
 from nova.events import Event, EventBus
 from nova.world import Snapshot, World
 
-MAX_LINEAR = 0.3
-MAX_ANGULAR = 1.0
 OBSTACLE_STOP_M = 0.35
 OBSTACLE_FRESH = 1.0
 BLIND_LINEAR = 0.1
-BEHAVIOR_TIMEOUT = 120.0
+BEHAVIOR_TIMEOUT = 60.0
 RESEND_EVERY = 1.0
 HEAD_STEP = 1.0
 
@@ -111,7 +110,7 @@ class Arbiter:
             self.bus.put(Event(events.BEHAVIOR_DONE, "arbiter", {"behavior": behavior.name, "result": result}))
 
     def _safe(self, c: Command, s: Snapshot) -> tuple[Command, bool]:
-        linear = reflexes.clamp(c.linear, -MAX_LINEAR, MAX_LINEAR)
+        linear = reflexes.clamp(c.linear, 0.0, MAX_LINEAR)
         angular = reflexes.clamp(c.angular, -MAX_ANGULAR, MAX_ANGULAR)
         seeing = s.obstacle_m is not None and s.age(s.obstacle_at) < OBSTACLE_FRESH
         blocked = seeing and s.obstacle_m < OBSTACLE_STOP_M and linear > 0

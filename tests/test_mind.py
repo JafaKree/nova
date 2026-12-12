@@ -5,7 +5,7 @@ from nova import events
 from nova.events import Event, EventBus
 from nova.gate import Gate
 from nova.graph import build_graph
-from nova.mind import Mind, is_stop
+from nova.mind import Mind, context_for, is_stop
 from nova.world import World
 
 
@@ -24,8 +24,9 @@ class FakeArbiter:
 def make_mind(replies, arbiter=None, bus=None):
     llm = RecordingChatModel(replies=replies, calls=[])
     spoken: list[str] = []
-    mind = Mind(graph=None, bus=bus or EventBus(), world=World(), say=spoken.append, arbiter=arbiter, gate=Gate(min_gap=0))
-    mind.graph = build_graph(llm=llm, persona="Be kind.", context=mind.context)
+    world = World()
+    graph = build_graph(llm=llm, persona="Be kind.", context=lambda: context_for(world, arbiter is not None))
+    mind = Mind(graph=graph, bus=bus or EventBus(), world=world, say=spoken.append, arbiter=arbiter, gate=Gate(min_gap=0))
     return mind, llm, spoken
 
 
