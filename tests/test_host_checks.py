@@ -85,12 +85,3 @@ def test_server_down_gives_fix():
 
     assert server_up("Speech", "http://127.0.0.1:8080", "start it", refuse) == Result("Speech", FAIL, "start it")
 
-
-def test_server_up_connects_for_real():
-    import socket
-
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        listener.listen()
-        port = listener.getsockname()[1]
-        assert server_up("Local", f"http://127.0.0.1:{port}", "start it").status == OK

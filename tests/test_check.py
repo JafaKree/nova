@@ -13,15 +13,22 @@ def test_report_passes_with_warnings_and_fails_on_failure():
 
 
 def test_run_checks_skips_checks_that_do_not_apply(monkeypatch):
+    for name in ("cuda_on_path", "audio_library"):
+        monkeypatch.setattr(f"nova.check.{name}", lambda: Result(name, OK))
     monkeypatch.setattr("nova.check.board_release", lambda: None)
     monkeypatch.setattr("nova.check.ollama_model", lambda settings: Result("Ollama", OK))
-    names = [result.name for result in run_checks(Settings(whisper_url="http://127.0.0.1:9", tts_url="http://127.0.0.1:9"))]
-    assert "Speech-to-text server" in names
+    monkeypatch.setattr("nova.check.server_up", lambda name, url, fix: Result(name, OK))
+    monkeypatch.setattr("nova.check.mic_array", lambda usb_id: Result("Mic", WARN))
+    monkeypatch.setattr("nova.check.serial_port", lambda port: Result("Serial", OK))
+    names = [result.name for result in run_checks(Settings())]
+    assert len(names) == 7
     assert not any(name.startswith("Board release") for name in names)
 
 
 def test_run_checks_feeds_settings_to_each_check(monkeypatch):
     seen = {}
+    for name in ("cuda_on_path", "audio_library", "board_release"):
+        monkeypatch.setattr(f"nova.check.{name}", lambda: None)
     monkeypatch.setattr("nova.check.ollama_model", lambda settings: seen.setdefault("model", settings.model) and None)
     monkeypatch.setattr("nova.check.server_up", lambda name, url, fix: seen.setdefault(name, url) and None)
     monkeypatch.setattr("nova.check.mic_array", lambda usb_id: seen.setdefault("mic", usb_id) and None)

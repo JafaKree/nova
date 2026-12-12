@@ -1,7 +1,4 @@
-"""Checks that this machine is ready to run Nova. Run with `uv run nova-check`.
-
-Changes nothing: each failed check prints the command that fixes it.
-"""
+"""Read-only checks that this machine is ready to run Nova (`uv run nova-check`)."""
 
 from collections.abc import Callable
 
@@ -24,8 +21,8 @@ MARKS = {OK: "[ok]  ", WARN: "[warn]", FAIL: "[FAIL]"}
 def run_checks(settings: Settings) -> list[Result]:
     results = [cuda_on_path(), board_release(), ollama_model(settings)]
     results += [
-        server_up("Speech-to-text server", settings.whisper_url, "start whisper-server (see nova-setup)"),
-        server_up("Text-to-speech server", settings.tts_url, "start Kokoro (start-cpu.sh in voice-stack)"),
+        server_up("Speech-to-text server", settings.whisper_url, "start the speech-to-text server (see nova-setup)"),
+        server_up("Text-to-speech server", settings.tts_url, "start the text-to-speech server (see nova-setup)"),
         audio_library(),
         mic_array(settings.mic_array_usb),
         serial_port(settings.serial_port),
