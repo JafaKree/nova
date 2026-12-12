@@ -22,3 +22,25 @@ def test_chat_prepends_persona_then_history(fake_llm):
     prompt = fake_llm.calls[0]
     assert prompt[0] == SystemMessage("Be kind.")
     assert prompt[1:] == history
+
+
+def test_chat_adds_recalled_memory_after_persona(fake_llm):
+    chat = make_chat_node(fake_llm, persona="Be kind.")
+    history = [HumanMessage("where are the keys?")]
+
+    chat({"messages": history, "memory": "Things you remember.\n- The keys are in the drawer"})
+
+    prompt = fake_llm.calls[0]
+    assert prompt[:2] == [
+        SystemMessage("Be kind."),
+        SystemMessage("Things you remember.\n- The keys are in the drawer"),
+    ]
+    assert prompt[2:] == history
+
+
+def test_chat_skips_empty_memory(fake_llm):
+    chat = make_chat_node(fake_llm, persona="Be kind.")
+
+    chat({"messages": [HumanMessage("hello")], "memory": ""})
+
+    assert len(fake_llm.calls[0]) == 2
