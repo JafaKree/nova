@@ -10,6 +10,22 @@ from typing import Protocol, TextIO
 
 MAX_LINEAR = 0.3
 MAX_ANGULAR = 1.0
+PAN_LIMIT = (-180.0, 180.0)
+TILT_LIMIT = (-30.0, 90.0)
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def limit_drive(linear: float, angular: float) -> tuple[float, float]:
+    """The hard limits every body obeys: a top speed and turn rate, and no reversing."""
+    return clamp(linear, 0.0, MAX_LINEAR), clamp(angular, -MAX_ANGULAR, MAX_ANGULAR)
+
+
+def clamp_head(pan: float, tilt: float) -> tuple[float, float]:
+    pan = (pan + 180) % 360 - 180
+    return clamp(pan, *PAN_LIMIT), clamp(tilt, *TILT_LIMIT)
 
 
 @dataclass(frozen=True)

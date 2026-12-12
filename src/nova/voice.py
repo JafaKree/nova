@@ -12,9 +12,8 @@ import httpx
 from langgraph.graph.state import CompiledStateGraph
 
 from nova.cli import stream_reply
+from nova.prompts import NO_OLLAMA
 from nova.sentences import sentences
-
-NO_OLLAMA = "I can't reach my language model right now."
 
 
 class Ears(Protocol):

@@ -5,6 +5,8 @@ Personality lives in persona.md. These lines only explain the mechanics.
 
 QUIET = "[quiet]"
 
+NO_OLLAMA = "I can't reach my language model right now."
+
 WORLD = "What you can tell right now: {summary}"
 
 STIMULUS = (

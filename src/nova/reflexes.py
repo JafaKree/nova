@@ -5,14 +5,13 @@ pointed at it, whichever of the two is newer. They run every arbiter tick
 and never wait for the language model.
 """
 
+from nova.body import clamp_head
 from nova.world import Snapshot
 
 SOUND_FRESH = 1.5
 FACE_FRESH = 0.5
 FACE_PAN_GAIN = 5.0
 FACE_TILT_GAIN = 3.0
-PAN_LIMIT = (-180.0, 180.0)
-TILT_LIMIT = (-30.0, 90.0)
 
 
 def head(s: Snapshot, pan: float, tilt: float) -> tuple[float, float] | None:
@@ -25,11 +24,3 @@ def head(s: Snapshot, pan: float, tilt: float) -> tuple[float, float] | None:
         return clamp_head(sound.direction, 0.0)
     return None
 
-
-def clamp_head(pan: float, tilt: float) -> tuple[float, float]:
-    pan = (pan + 180) % 360 - 180
-    return clamp(pan, *PAN_LIMIT), clamp(tilt, *TILT_LIMIT)
-
-
-def clamp(value: float, low: float, high: float) -> float:
-    return max(low, min(high, value))

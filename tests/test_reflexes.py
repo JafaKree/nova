@@ -1,4 +1,4 @@
-from nova.reflexes import clamp_head, head
+from nova.reflexes import head
 from nova.world import Person, Snapshot, Sound
 
 
@@ -26,7 +26,3 @@ def test_newer_of_sound_and_face_wins():
     face = Person("Alex", x=0.0, y=0.0, size=0.3, at=9.8)
     assert head(snap(sound=sound, person=face), 0, 0) == (90, 0)
 
-
-def test_head_limits():
-    assert clamp_head(200, 120) == (-160, 90)
-    assert clamp_head(0, -50) == (0, -30)

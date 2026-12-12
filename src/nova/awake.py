@@ -26,6 +26,8 @@ def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Ev
     if settings.body == "chassis":
         from nova.chassis import ChassisBody, SerialLink
 
+        if not settings.serial_port:
+            raise SystemExit("NOVA_BODY=chassis needs NOVA_SERIAL set to the chassis's serial port.")
         body = ChassisBody(SerialLink(settings.serial_port), bus)
         senses.start(body.listen, stop, name="chassis")
         return body
@@ -35,8 +37,7 @@ def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Ev
 def start_hearing(settings: Settings, bus: EventBus, world: World, stop: threading.Event, out: TextIO):
     """Start the mic, speech-to-text and direction senses; return the mouth to speak with."""
     from nova import direction
-    from nova.ears import MicEars
-    from nova.listening import LoudnessDetector, utterances
+    from nova.listening import LoudnessDetector, MicEars, utterances
     from nova.mic import mic_frames, pick_device
     from nova.speech import KokoroMouth
     from nova.whisper import transcribe

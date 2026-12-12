@@ -8,7 +8,7 @@ environment variable, so the PC and the Jetson can differ without code edits:
     NOVA_THINK       let the model "think" before answering (default: off)
     NOVA_DB          file where Nova keeps her memory (default: data/nova.db)
     NOVA_BODY        none, fake (prints moves) or chassis (default: none)
-    NOVA_SERIAL      the chassis's serial port (default: /dev/ttyTHS1)
+    NOVA_SERIAL      the chassis's serial port (required for NOVA_BODY=chassis)
     NOVA_WHISPER_URL speech-to-text server (default: http://127.0.0.1:8080)
     NOVA_MIC         microphone index or part of its name (default: system default)
     NOVA_TTS_URL     text-to-speech server (default: http://127.0.0.1:8880)
@@ -32,7 +32,6 @@ DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_THINK = False
 DEFAULT_DB = "data/nova.db"
 DEFAULT_BODY = "none"
-DEFAULT_SERIAL = "/dev/ttyTHS1"
 DEFAULT_WHISPER_URL = "http://127.0.0.1:8080"
 DEFAULT_TTS_URL = "http://127.0.0.1:8880"
 DEFAULT_VOICE = "af_heart"
@@ -46,7 +45,7 @@ class Settings:
     think: bool = DEFAULT_THINK
     db_path: str = DEFAULT_DB
     body: str = DEFAULT_BODY
-    serial_port: str = DEFAULT_SERIAL
+    serial_port: str = ""
     whisper_url: str = DEFAULT_WHISPER_URL
     mic: str = ""
     tts_url: str = DEFAULT_TTS_URL
@@ -67,7 +66,7 @@ def load_settings() -> Settings:
         think=_env_flag("NOVA_THINK", DEFAULT_THINK),
         db_path=os.environ.get("NOVA_DB", DEFAULT_DB),
         body=os.environ.get("NOVA_BODY", DEFAULT_BODY).strip().lower(),
-        serial_port=os.environ.get("NOVA_SERIAL", DEFAULT_SERIAL),
+        serial_port=os.environ.get("NOVA_SERIAL", ""),
         whisper_url=os.environ.get("NOVA_WHISPER_URL", DEFAULT_WHISPER_URL),
         mic=os.environ.get("NOVA_MIC", ""),
         tts_url=os.environ.get("NOVA_TTS_URL", DEFAULT_TTS_URL),

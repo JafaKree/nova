@@ -1,6 +1,6 @@
 import io
 
-from nova.body import Command, FakeBody, PrintBody
+from nova.body import MAX_LINEAR, Command, FakeBody, PrintBody, clamp_head, limit_drive
 
 
 def test_fake_body_records_calls():
@@ -30,3 +30,13 @@ def test_print_body_prints_each_move():
         "  (look pan +30°, tilt +10°)",
         "  (stop)",
     ]
+
+
+def test_head_limits():
+    assert clamp_head(200, 120) == (-160, 90)
+    assert clamp_head(0, -50) == (0, -30)
+
+
+def test_drive_limits_forbid_reversing():
+    assert limit_drive(5, -9) == (MAX_LINEAR, -1.0)
+    assert limit_drive(-0.2, 0.3) == (0.0, 0.3)

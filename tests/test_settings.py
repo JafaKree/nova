@@ -66,7 +66,7 @@ def test_body_defaults_to_none_and_can_be_set(monkeypatch):
     monkeypatch.delenv("NOVA_BODY", raising=False)
     monkeypatch.delenv("NOVA_SERIAL", raising=False)
     assert load_settings().body == "none"
-    assert load_settings().serial_port == "/dev/ttyTHS1"
+    assert load_settings().serial_port == ""
 
     monkeypatch.setenv("NOVA_BODY", " Chassis ")
     monkeypatch.setenv("NOVA_SERIAL", "/dev/ttyUSB0")
