@@ -14,6 +14,10 @@ environment variable, so the PC and the Jetson can differ without code edits:
     NOVA_TTS_URL     text-to-speech server (default: http://127.0.0.1:8880)
     NOVA_VOICE       voice name on that server (default: af_heart)
     NOVA_SPEAKER     speaker index or part of its name (default: system default)
+    NOVA_LISTEN      nova-awake uses the mic and speaker too (default: off)
+    NOVA_BARGE_IN    keep listening while Nova talks, for an echo-cancelling mic (default: off)
+    NOVA_DOA_OFFSET  degrees added to the mic array's sound direction (default: 0)
+    NOVA_DOA_REVERSED  the mic array's angle runs the other way round (default: off)
 
 Thinking is off by default: qwen3.5 otherwise reasons silently for a long
 time before the first word appears. Set NOVA_THINK=1 to turn it back on.
@@ -47,6 +51,10 @@ class Settings:
     tts_url: str = DEFAULT_TTS_URL
     voice: str = DEFAULT_VOICE
     speaker: str = ""
+    listen: bool = False
+    barge_in: bool = False
+    doa_offset: float = 0.0
+    doa_reversed: bool = False
 
 
 def load_settings() -> Settings:
@@ -63,6 +71,10 @@ def load_settings() -> Settings:
         tts_url=os.environ.get("NOVA_TTS_URL", DEFAULT_TTS_URL),
         voice=os.environ.get("NOVA_VOICE", DEFAULT_VOICE),
         speaker=os.environ.get("NOVA_SPEAKER", ""),
+        listen=_env_flag("NOVA_LISTEN", False),
+        barge_in=_env_flag("NOVA_BARGE_IN", False),
+        doa_offset=float(os.environ.get("NOVA_DOA_OFFSET", "0") or 0),
+        doa_reversed=_env_flag("NOVA_DOA_REVERSED", False),
     )
 
 

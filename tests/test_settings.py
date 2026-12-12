@@ -94,3 +94,17 @@ def test_voice_settings_can_be_overridden(monkeypatch):
     settings = load_settings()
 
     assert (settings.tts_url, settings.voice, settings.speaker) == ("http://jetson.local:8880", "bf_emma", "2")
+
+
+def test_hearing_settings(monkeypatch):
+    for name in ("NOVA_LISTEN", "NOVA_BARGE_IN", "NOVA_DOA_OFFSET", "NOVA_DOA_REVERSED"):
+        monkeypatch.delenv(name, raising=False)
+    s = load_settings()
+    assert (s.listen, s.barge_in, s.doa_offset, s.doa_reversed) == (False, False, 0.0, False)
+
+    monkeypatch.setenv("NOVA_LISTEN", "1")
+    monkeypatch.setenv("NOVA_BARGE_IN", "yes")
+    monkeypatch.setenv("NOVA_DOA_OFFSET", "-90")
+    monkeypatch.setenv("NOVA_DOA_REVERSED", "on")
+    s = load_settings()
+    assert (s.listen, s.barge_in, s.doa_offset, s.doa_reversed) == (True, True, -90.0, True)

@@ -48,6 +48,7 @@ class Snapshot:
     seen: str = ""
     place: str = ""
     hushed: bool = False
+    speaking: bool = False
 
     def age(self, at: float | None) -> float:
         return float("inf") if at is None else self.now - at

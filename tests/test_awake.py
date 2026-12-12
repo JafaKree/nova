@@ -55,3 +55,19 @@ def test_make_body_choices():
     out, bus = io.StringIO(), EventBus()
     assert awake.make_body(Settings(body="none"), bus, out) is None
     assert isinstance(awake.make_body(Settings(body="fake"), bus, out), awake.PrintBody)
+
+
+def test_listening_session_speaks_through_the_mouth(monkeypatch):
+    spoken = []
+
+    class Mouth:
+        def speak(self, text):
+            spoken.append(text)
+
+    monkeypatch.setattr(awake.hearing, "start", lambda *args: Mouth())
+    out = io.StringIO()
+
+    awake.run(scripted(["hello", "/quit"]), out, Settings(body="none", listen=True), factory(["Hi Alex."]))
+
+    assert spoken == ["Hi Alex."]
+    assert "Nova: Hi Alex." in out.getvalue()
