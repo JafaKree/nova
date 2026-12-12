@@ -6,12 +6,12 @@ when they match what is being talked about.
 
 from collections.abc import Callable
 
-import httpx
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from nova.facts import FactStore
 from nova.nodes.recall import last_user_text
+from nova.replies import OFFLINE
 from nova.state import NovaState
 
 MAX_FACTS = 3
@@ -33,7 +33,7 @@ def make_learn_node(llm: BaseChatModel, facts: FactStore) -> Callable[[NovaState
             return {}
         try:
             reply = llm.invoke([EXTRACT, HumanMessage(said)])
-        except (ConnectionError, httpx.ConnectError):
+        except OFFLINE:
             return {}
         for subject, detail in parse_facts(reply.text)[:MAX_FACTS]:
             facts.add(subject, detail, source="learned")
