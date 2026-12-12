@@ -16,8 +16,9 @@ MEMORY_HEADER = (
 
 def make_recall_node(facts: FactStore, limit: int = RECALL_LIMIT) -> Callable[[NovaState], dict]:
     def recall(state: NovaState) -> dict:
-        said = last_user_text(state["messages"])
-        return {"memory": format_memory(facts.search(said, limit=limit))}
+        found = facts.search(last_user_text(state["messages"]), limit=limit)
+        facts.mark_used(found)
+        return {"memory": format_memory(found)}
 
     return recall
 

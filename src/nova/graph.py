@@ -62,9 +62,13 @@ def build_graph(
 
 
 def start_session() -> tuple[CompiledStateGraph, str]:
-    """Build the real graph and a new thread that picks up the last few recent messages."""
-    chat_log = ChatLog(load_settings().db_path)
-    graph = build_graph(chat_log=chat_log)
+    """Build the real graph, let stale learned facts expire, and start a thread
+    that picks up the last few recent messages."""
+    db_path = load_settings().db_path
+    facts = FactStore(db_path)
+    facts.expire()
+    chat_log = ChatLog(db_path)
+    graph = build_graph(facts=facts, chat_log=chat_log)
     thread_id = str(uuid.uuid4())
     resume(graph, chat_log, thread_id)
     return graph, thread_id

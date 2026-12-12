@@ -36,7 +36,7 @@ def make_learn_node(llm: BaseChatModel, facts: FactStore) -> Callable[[NovaState
         except (ConnectionError, httpx.ConnectError):
             return {}
         for subject, detail in parse_facts(reply.text)[:MAX_FACTS]:
-            facts.add(subject, detail)
+            facts.add(subject, detail, source="learned")
         return {}
 
     return learn

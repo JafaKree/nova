@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from nova.chat_log import ChatLog
@@ -126,3 +128,14 @@ def test_a_new_session_picks_up_where_the_last_left_off():
 
     messages = graph.get_state(config(thread_id)).values["messages"]
     assert [m.text for m in messages] == ["my name is Alex", "Noted, Alex."]
+
+
+def test_a_new_session_lets_stale_learned_facts_expire():
+    facts = FactStore(load_settings().db_path, now=lambda: datetime(2020, 1, 1, tzinfo=UTC))
+    facts.add("Acme", "delivers on Fridays", source="learned")
+    facts.add("Jordan", "likes tea")
+    facts.close()
+
+    start_session()
+
+    assert [f.subject for f in FactStore(load_settings().db_path).all()] == ["Jordan"]

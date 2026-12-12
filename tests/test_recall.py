@@ -45,3 +45,13 @@ def test_recall_caps_how_many_facts_it_adds():
 
 def test_format_memory_is_empty_without_facts():
     assert format_memory([]) == ""
+
+
+def test_recall_counts_the_facts_it_used():
+    facts = FactStore()
+    facts.add("Jordan", "likes tea")
+    facts.add("Acme", "delivers on Fridays")
+
+    make_recall_node(facts)({"messages": [HumanMessage("Does Jordan like tea?")]})
+
+    assert {f.subject: f.uses for f in facts.all()} == {"Jordan": 1, "Acme": 0}

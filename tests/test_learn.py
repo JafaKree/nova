@@ -15,6 +15,7 @@ def test_learn_saves_facts_the_model_picks_out(scripted_llm):
 
     make_learn_node(model, facts)(turn("My sister Jordan always uses the blue mug, it's Alex's"))
 
+    assert {f.source for f in facts.all()} == {"learned"}
     assert [(f.subject, f.detail) for f in facts.all()] == [
         ("Alex's mug", "is the blue one"),
         ("Jordan", "is the user's sister"),
