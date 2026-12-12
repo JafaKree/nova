@@ -20,7 +20,7 @@ from nova import events, prompts
 from nova.behaviors import BEHAVIORS
 from nova.events import Event, EventBus
 from nova.gate import Attention, Gate
-from nova.voice import sentences
+from nova.sentences import sentences
 from nova.world import World
 
 DIRECTIVE = re.compile(r"\[do:\s*([a-z_]+)\s*([^\]]*)\]", re.IGNORECASE)
