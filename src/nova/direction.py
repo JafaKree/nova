@@ -5,9 +5,9 @@ request (resource 20, command 18): two little-endian uint16 values, the angle
 0 to 359 and 1 if speech is heard. It is read here with a plain Linux usbfs
 ioctl, standard library only. On other systems the sense is simply off.
 
-The array's zero and turning direction depend on how it is mounted, so
-NOVA_DOA_OFFSET and NOVA_DOA_REVERSED map it to Nova's frame: 0 straight
-ahead, positive to the right.
+NOVA_MIC_ARRAY_USB names the array by its USB id. Its zero and turning
+direction depend on how it is mounted, so NOVA_DOA_OFFSET and
+NOVA_DOA_REVERSED map it to Nova's frame: 0 straight ahead, positive right.
 """
 
 import ctypes
@@ -21,8 +21,6 @@ from pathlib import Path
 from nova import events
 from nova.events import Event, EventBus
 
-VENDOR_ID = 0x2886
-PRODUCT_ID = 0x001A
 DOA_RESOURCE = 20
 DOA_COMMAND = 18
 STATUS_OK = 0
@@ -31,7 +29,7 @@ USBDEVFS_CONTROL = 0xC0185500
 VENDOR_IN = 0xC0
 
 
-def find_device(vid: int = VENDOR_ID, pid: int = PRODUCT_ID, sysfs: Path = Path("/sys/bus/usb/devices")) -> str | None:
+def find_device(vid: int, pid: int, sysfs: Path = Path("/sys/bus/usb/devices")) -> str | None:
     """Return the /dev/bus/usb path of the first device with this vendor and product id."""
     if not sysfs.is_dir():
         return None
@@ -78,9 +76,18 @@ class UsbControl:
         os.close(self.fd)
 
 
-def open_array() -> Callable[[], tuple[int, bool]] | None:
+def parse_usb_id(text: str) -> tuple[int, int]:
+    """Turn "vvvv:pppp" (hex, as lsusb shows it) into vendor and product ids."""
+    vendor, _, product = text.strip().partition(":")
+    return int(vendor, 16), int(product, 16)
+
+
+def open_array(usb_id: str) -> Callable[[], tuple[int, bool]] | None:
     """Return a function that reads (angle, speech) from the array, or None if there is none."""
-    path = find_device()
+    try:
+        path = find_device(*parse_usb_id(usb_id))
+    except ValueError:
+        return None
     if path is None:
         return None
     try:

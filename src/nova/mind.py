@@ -1,7 +1,7 @@
 """The mind: takes events off the bus and decides when to think.
 
-Every event updates the world state. A spoken "stop" halts the body at once,
-before any thinking. Then the gate decides whether the event is worth a
+Every event updates the world state. A stop (typed, or "stop" said out loud)
+halts the body the moment it is put on the bus, even mid-reply. Then the gate decides whether the event is worth a
 graph run. Speech goes in as the user's message; anything else goes in as a
 stimulus, and Nova may answer [quiet]. Replies are spoken sentence by
 sentence, and [do: ...] lines are taken out and handed to the arbiter. If
@@ -20,7 +20,7 @@ from nova import events, prompts
 from nova.behaviors import BEHAVIORS
 from nova.events import Event, EventBus
 from nova.gate import Attention, Gate
-from nova.voice import sentences
+from nova.sentences import sentences
 from nova.world import World
 
 DIRECTIVE = re.compile(r"\[do:\s*([a-z_]+)\s*([^\]]*)\]", re.IGNORECASE)
@@ -46,15 +46,12 @@ class Mind:
         self.arbiter = arbiter
         self.gate = gate or Gate()
         self.config = {"configurable": {"thread_id": thread_id or str(uuid.uuid4())}}
+        if arbiter is not None:
+            bus.watch(self._halt_on_stop)
 
-    def context(self) -> str:
-        parts = []
-        summary = self.world.summary()
-        if summary:
-            parts.append(prompts.WORLD.format(summary=summary))
-        if self.arbiter is not None:
-            parts.append(prompts.ACTIONS.format(behaviors=", ".join(sorted(BEHAVIORS))))
-        return "\n".join(parts)
+    def _halt_on_stop(self, event: Event) -> None:
+        if is_stop(event):
+            self.arbiter.halt()
 
     def run(self) -> None:
         while True:
@@ -67,8 +64,6 @@ class Mind:
 
     def handle(self, event: Event) -> None:
         self.world.apply(event)
-        if self.arbiter is not None and is_stop(event):
-            self.arbiter.halt()
         attention = self.gate.check(event)
         if attention is not None:
             self.think(event, attention)
@@ -99,6 +94,17 @@ class Mind:
         if spoken:
             self.say(spoken)
             self.world.set(last_spoke_at=self.world.snapshot().now)
+
+
+def context_for(world: World, has_body: bool) -> str:
+    """The extra system text the chat model sees: the world summary, and actions if there is a body."""
+    parts = []
+    summary = world.summary()
+    if summary:
+        parts.append(prompts.WORLD.format(summary=summary))
+    if has_body:
+        parts.append(prompts.ACTIONS.format(behaviors=", ".join(sorted(BEHAVIORS))))
+    return "\n".join(parts)
 
 
 def is_stop(event: Event) -> bool:

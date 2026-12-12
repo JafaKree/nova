@@ -29,3 +29,13 @@ def test_urgent_is_set_while_speech_is_waiting():
 def test_events_carry_a_time():
     assert Event(events.TICK, at=5.0).at == 5.0
     assert Event(events.TICK).at > 0
+
+
+def test_watchers_see_each_event_as_it_is_put():
+    bus = EventBus()
+    seen = []
+    bus.watch(seen.append)
+
+    bus.put(Event(events.STOP))
+
+    assert [e.kind for e in seen] == [events.STOP]

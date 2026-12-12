@@ -90,3 +90,14 @@ def test_listen_reads_until_the_link_closes():
     body = ChassisBody(FakeLink(['{"T":1001,"v":1200}']), bus, Clock())
     body.listen(threading.Event())
     assert bus.get(timeout=0).data["volts"] == 12.0
+
+
+def test_the_body_clamps_speeds_and_head_angles_itself():
+    link = FakeLink()
+    body = ChassisBody(link)
+    link.sent.clear()
+
+    body.drive(5, -9)
+    body.look(0, 200)
+
+    assert link.sent == [{"T": 13, "X": 0.3, "Z": -1.0}, {"T": 133, "X": 0, "Y": 90, "SPD": 0, "ACC": 0}]

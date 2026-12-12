@@ -6,7 +6,10 @@ while `pan` is degrees with positive looking right (as the pan-tilt expects).
 """
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, TextIO
+
+MAX_LINEAR = 0.3
+MAX_ANGULAR = 1.0
 
 
 @dataclass(frozen=True)
@@ -45,3 +48,19 @@ class FakeBody:
 
     def last(self, kind: str) -> tuple | None:
         return next((c for c in reversed(self.calls) if c[0] == kind), None)
+
+
+class PrintBody:
+    """Prints each move instead of making it. For trying behaviors on the PC."""
+
+    def __init__(self, out: TextIO) -> None:
+        self.out = out
+
+    def drive(self, linear: float, angular: float) -> None:
+        print(f"  (drive {linear:+.2f} m/s, turn {angular:+.2f} rad/s)", file=self.out, flush=True)
+
+    def look(self, pan: float, tilt: float) -> None:
+        print(f"  (look pan {pan:+.0f}°, tilt {tilt:+.0f}°)", file=self.out, flush=True)
+
+    def stop(self) -> None:
+        print("  (stop)", file=self.out, flush=True)

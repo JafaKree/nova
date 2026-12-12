@@ -1,7 +1,7 @@
 """The real body: the driver board on the tracked chassis, over a serial line.
 
 The main computer talks to the chassis's driver board with one JSON object per
-line at 115200 baud (/dev/ttyTHS1 by default). Commands used here, from the
+line at 115200 baud, on the port set by NOVA_SERIAL. Commands used here, from the
 board's published JSON command set:
 
     {"T":13,"X":0.1,"Z":0.3}               drive: X m/s forward, Z rad/s (left +)
@@ -21,10 +21,10 @@ import threading
 import time
 from collections.abc import Callable
 
-from nova import events
+from nova import events, reflexes
+from nova.body import MAX_ANGULAR, MAX_LINEAR
 from nova.events import Event, EventBus
 
-DEFAULT_PORT = "/dev/ttyTHS1"
 BAUD = 115200
 HEARTBEAT_MS = 2000
 BATTERY_EVERY = 60.0
@@ -34,7 +34,7 @@ FEEDBACK = 1001
 class SerialLink:
     """A raw serial port, standard library only (Linux)."""
 
-    def __init__(self, port: str = DEFAULT_PORT, baud: int = BAUD) -> None:
+    def __init__(self, port: str, baud: int = BAUD) -> None:
         import termios
         import tty
 
@@ -77,9 +77,12 @@ class ChassisBody:
             self.link.write_line(json.dumps(command, separators=(",", ":")))
 
     def drive(self, linear: float, angular: float) -> None:
+        linear = reflexes.clamp(linear, -MAX_LINEAR, MAX_LINEAR)
+        angular = reflexes.clamp(angular, -MAX_ANGULAR, MAX_ANGULAR)
         self.send({"T": 13, "X": round(linear, 3), "Z": round(angular, 3)})
 
     def look(self, pan: float, tilt: float) -> None:
+        pan, tilt = reflexes.clamp_head(pan, tilt)
         self.send({"T": 133, "X": round(pan, 1), "Y": round(tilt, 1), "SPD": 0, "ACC": 0})
 
     def stop(self) -> None:

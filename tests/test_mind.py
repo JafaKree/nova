@@ -5,7 +5,7 @@ from nova import events
 from nova.events import Event, EventBus
 from nova.gate import Gate
 from nova.graph import build_graph
-from nova.mind import Mind, is_stop
+from nova.mind import Mind, context_for, is_stop
 from nova.world import World
 
 
@@ -24,8 +24,9 @@ class FakeArbiter:
 def make_mind(replies, arbiter=None, bus=None):
     llm = RecordingChatModel(replies=replies, calls=[])
     spoken: list[str] = []
-    mind = Mind(graph=None, bus=bus or EventBus(), world=World(), say=spoken.append, arbiter=arbiter, gate=Gate(min_gap=0))
-    mind.graph = build_graph(llm=llm, persona="Be kind.", context=mind.context)
+    world = World()
+    graph = build_graph(llm=llm, persona="Be kind.", context=lambda: context_for(world, arbiter is not None))
+    mind = Mind(graph=graph, bus=bus or EventBus(), world=world, say=spoken.append, arbiter=arbiter, gate=Gate(min_gap=0))
     return mind, llm, spoken
 
 
@@ -80,13 +81,27 @@ def test_events_the_gate_drops_still_update_the_world():
     assert mind.world.snapshot().sound.direction == 30
 
 
-def test_spoken_stop_halts_the_body_before_thinking():
+def test_stop_halts_the_body_as_soon_as_it_is_put_on_the_bus():
     arbiter = FakeArbiter()
-    mind, _, _ = make_mind(["Stopping."], arbiter)
+    bus = EventBus()
+    make_mind(["Stopping."], arbiter, bus=bus)
 
-    mind.handle(speech("Stop!"))
+    bus.put(speech("Stop!"))
+    bus.put(Event(events.STOP))
 
-    assert arbiter.calls[0] == ("halt",)
+    assert arbiter.calls == [("halt",), ("halt",)]
+
+
+def test_stop_during_a_reply_halts_before_the_reply_ends():
+    arbiter = FakeArbiter()
+    bus = EventBus()
+    mind, _, spoken = make_mind(["One. Two."], arbiter, bus=bus)
+    mind.say = lambda text: (spoken.append((text, list(arbiter.calls))), bus.put(speech("stop")))
+
+    mind.handle(speech("count"))
+
+    assert spoken == [("One.", [])]
+    assert arbiter.calls == [("halt",)]
 
 
 def test_new_speech_interrupts_after_the_current_sentence():

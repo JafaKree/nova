@@ -2,12 +2,15 @@
 
 Every sense runs in its own thread and puts events on the bus. The mind takes
 them off one at a time. Speech also raises the `urgent` flag, so anything
-Nova is in the middle of saying can stop between sentences.
+Nova is in the middle of saying can stop between sentences. A watcher sees
+each event the moment it is put, in the sender's thread, which is how a stop
+reaches the body without waiting for the mind.
 """
 
 import queue
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -40,8 +43,14 @@ class EventBus:
         self._lock = threading.Lock()
         self._urgent_waiting = 0
         self.urgent = threading.Event()
+        self._watchers: list[Callable[[Event], None]] = []
+
+    def watch(self, watcher: Callable[[Event], None]) -> None:
+        self._watchers.append(watcher)
 
     def put(self, event: Event) -> None:
+        for watcher in self._watchers:
+            watcher(event)
         if event.kind in URGENT_KINDS:
             with self._lock:
                 self._urgent_waiting += 1

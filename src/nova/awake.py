@@ -12,46 +12,50 @@ from typing import TextIO
 
 from nova import hearing, senses
 from nova.arbiter import Arbiter
-from nova.body import Body
+from nova.body import Body, PrintBody
 from nova.events import EventBus
 from nova.graph import build_graph
-from nova.mind import Mind
+from nova.mind import Mind, context_for
 from nova.settings import Settings, load_settings
-from nova.voice import Mouth
 from nova.world import World
 
 
-class PrintBody:
-    """Prints each move instead of making it. For trying behaviors on the PC."""
-
-    def __init__(self, out: TextIO) -> None:
-        self.out = out
-
-    def drive(self, linear: float, angular: float) -> None:
-        print(f"  (drive {linear:+.2f} m/s, turn {angular:+.2f} rad/s)", file=self.out, flush=True)
-
-    def look(self, pan: float, tilt: float) -> None:
-        print(f"  (look pan {pan:+.0f}°, tilt {tilt:+.0f}°)", file=self.out, flush=True)
-
-    def stop(self) -> None:
-        print("  (stop)", file=self.out, flush=True)
-
-
-def make_body(settings: Settings, bus: EventBus, out: TextIO) -> Body | None:
+def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Event) -> Body | None:
     if settings.body == "fake":
         return PrintBody(out)
     if settings.body == "chassis":
         from nova.chassis import ChassisBody, SerialLink
 
         body = ChassisBody(SerialLink(settings.serial_port), bus)
-        stop = threading.Event()
         senses.start(body.listen, stop, name="chassis")
         return body
     return None
 
 
+def start_hearing(settings: Settings, bus: EventBus, world: World, stop: threading.Event, out: TextIO):
+    """Start the mic, speech-to-text and direction senses; return the mouth to speak with."""
+    from nova import direction
+    from nova.ears import MicEars
+    from nova.listening import LoudnessDetector, utterances
+    from nova.mic import mic_frames, pick_device
+    from nova.speech import KokoroMouth
+    from nova.whisper import transcribe
+
+    frames = hearing.LoudTap(bus, world).frames(mic_frames(pick_device(settings.mic)))
+    ears = MicEars(utterances(frames, LoudnessDetector()), lambda audio: transcribe(audio, settings.whisper_url))
+    senses.start(senses.ears, hearing.EchoGuard(ears, world, settings.barge_in), bus, name="ears")
+
+    read = direction.open_array(settings.mic_array_usb)
+    if read is None:
+        print("(No mic array set or found, so no sound direction.)", file=out)
+    else:
+        sense = direction.DirectionSense(read, bus, settings.doa_offset, settings.doa_reversed)
+        senses.start(sense.run, stop, name="direction")
+    return KokoroMouth(settings.tts_url, settings.voice, pick_device(settings.speaker))
+
+
 def wire(graph_factory, body: Body | None, bus: EventBus, world: World, out: TextIO,
-         mouth: Mouth | None = None) -> Mind:
+         mouth: hearing.Speaker | None = None) -> Mind:
     """Connect the mind to the world, the bus and (optionally) the body and a mouth."""
     arbiter = Arbiter(body, world, bus) if body is not None else None
 
@@ -59,20 +63,19 @@ def wire(graph_factory, body: Body | None, bus: EventBus, world: World, out: Tex
         print(f"Nova: {text}", file=out, flush=True)
 
     say = hearing.WorldMouth(mouth, world, show) if mouth is not None else show
-    mind = Mind(graph=None, bus=bus, world=world, say=say, arbiter=arbiter)
-    mind.graph = graph_factory(mind.context)
-    return mind
+    graph = graph_factory(lambda: context_for(world, arbiter is not None))
+    return Mind(graph=graph, bus=bus, world=world, say=say, arbiter=arbiter)
 
 
 def run(input_fn=input, out: TextIO = sys.stdout, settings: Settings | None = None, graph_factory=None) -> None:
     settings = settings or load_settings()
     bus, world = EventBus(), World()
-    body = make_body(settings, bus, out)
     print("Nova is awake. Type to talk; /stop, /hush, /unhush, /quit.", file=out)
     stop = threading.Event()
+    body = make_body(settings, bus, out, stop)
     mouth = None
     if settings.listen:
-        mouth = hearing.start(settings, bus, world, stop, lambda line: print(line, file=out))
+        mouth = start_hearing(settings, bus, world, stop, out)
     factory = graph_factory or (lambda context: build_graph(context=context))
     mind = wire(factory, body, bus, world, out, mouth)
     if mind.arbiter is not None:
