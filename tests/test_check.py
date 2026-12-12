@@ -14,7 +14,7 @@ def test_report_passes_with_warnings_and_fails_on_failure():
 
 def test_run_checks_skips_checks_that_do_not_apply(monkeypatch):
     for name in ("cuda_on_path", "audio_library"):
-        monkeypatch.setattr(f"nova.check.{name}", lambda: Result(name, OK))
+        monkeypatch.setattr(f"nova.check.{name}", lambda name=name: Result(name, OK))
     monkeypatch.setattr("nova.check.board_release", lambda: None)
     monkeypatch.setattr("nova.check.ollama_model", lambda settings: Result("Ollama", OK))
     monkeypatch.setattr("nova.check.server_up", lambda name, url, fix: Result(name, OK))
