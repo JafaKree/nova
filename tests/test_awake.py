@@ -1,10 +1,11 @@
 import io
+import threading
 import time
 
 from conftest import RecordingChatModel
 
 from nova import awake
-from nova.body import FakeBody
+from nova.body import FakeBody, PrintBody
 from nova.events import EventBus
 from nova.graph import build_graph
 from nova.settings import Settings
@@ -53,8 +54,8 @@ def test_wire_gives_the_mind_an_arbiter_only_with_a_body():
 
 def test_make_body_choices():
     out, bus = io.StringIO(), EventBus()
-    assert awake.make_body(Settings(body="none"), bus, out) is None
-    assert isinstance(awake.make_body(Settings(body="fake"), bus, out), awake.PrintBody)
+    assert awake.make_body(Settings(body="none"), bus, out, threading.Event()) is None
+    assert isinstance(awake.make_body(Settings(body="fake"), bus, out, threading.Event()), PrintBody)
 
 
 def test_listening_session_speaks_through_the_mouth(monkeypatch):

@@ -12,7 +12,7 @@ from typing import TextIO
 
 from nova import hearing, senses
 from nova.arbiter import Arbiter
-from nova.body import Body
+from nova.body import Body, PrintBody
 from nova.events import EventBus
 from nova.graph import build_graph
 from nova.mind import Mind
@@ -21,30 +21,13 @@ from nova.voice import Mouth
 from nova.world import World
 
 
-class PrintBody:
-    """Prints each move instead of making it. For trying behaviors on the PC."""
-
-    def __init__(self, out: TextIO) -> None:
-        self.out = out
-
-    def drive(self, linear: float, angular: float) -> None:
-        print(f"  (drive {linear:+.2f} m/s, turn {angular:+.2f} rad/s)", file=self.out, flush=True)
-
-    def look(self, pan: float, tilt: float) -> None:
-        print(f"  (look pan {pan:+.0f}°, tilt {tilt:+.0f}°)", file=self.out, flush=True)
-
-    def stop(self) -> None:
-        print("  (stop)", file=self.out, flush=True)
-
-
-def make_body(settings: Settings, bus: EventBus, out: TextIO) -> Body | None:
+def make_body(settings: Settings, bus: EventBus, out: TextIO, stop: threading.Event) -> Body | None:
     if settings.body == "fake":
         return PrintBody(out)
     if settings.body == "chassis":
         from nova.chassis import ChassisBody, SerialLink
 
         body = ChassisBody(SerialLink(settings.serial_port), bus)
-        stop = threading.Event()
         senses.start(body.listen, stop, name="chassis")
         return body
     return None
@@ -67,9 +50,9 @@ def wire(graph_factory, body: Body | None, bus: EventBus, world: World, out: Tex
 def run(input_fn=input, out: TextIO = sys.stdout, settings: Settings | None = None, graph_factory=None) -> None:
     settings = settings or load_settings()
     bus, world = EventBus(), World()
-    body = make_body(settings, bus, out)
     print("Nova is awake. Type to talk; /stop, /hush, /unhush, /quit.", file=out)
     stop = threading.Event()
+    body = make_body(settings, bus, out, stop)
     mouth = None
     if settings.listen:
         mouth = hearing.start(settings, bus, world, stop, lambda line: print(line, file=out))
