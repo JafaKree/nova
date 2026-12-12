@@ -21,7 +21,8 @@ import threading
 import time
 from collections.abc import Callable
 
-from nova import events
+from nova import events, reflexes
+from nova.arbiter import MAX_ANGULAR, MAX_LINEAR
 from nova.events import Event, EventBus
 
 BAUD = 115200
@@ -76,9 +77,12 @@ class ChassisBody:
             self.link.write_line(json.dumps(command, separators=(",", ":")))
 
     def drive(self, linear: float, angular: float) -> None:
+        linear = reflexes.clamp(linear, -MAX_LINEAR, MAX_LINEAR)
+        angular = reflexes.clamp(angular, -MAX_ANGULAR, MAX_ANGULAR)
         self.send({"T": 13, "X": round(linear, 3), "Z": round(angular, 3)})
 
     def look(self, pan: float, tilt: float) -> None:
+        pan, tilt = reflexes.clamp_head(pan, tilt)
         self.send({"T": 133, "X": round(pan, 1), "Y": round(tilt, 1), "SPD": 0, "ACC": 0})
 
     def stop(self) -> None:

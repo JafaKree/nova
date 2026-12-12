@@ -1,5 +1,9 @@
+import threading
+
+import pytest
+
 from nova import events
-from nova.arbiter import MAX_ANGULAR, MAX_LINEAR, Arbiter
+from nova.arbiter import BLIND_LINEAR, MAX_ANGULAR, MAX_LINEAR, Arbiter
 from nova.behaviors import Behavior
 from nova.body import Command, FakeBody
 from nova.events import Event, EventBus
@@ -54,6 +58,7 @@ def test_unknown_behavior_is_refused():
 
 def test_speeds_are_clipped():
     r = Rig()
+    r.world.apply(Event(events.OBSTACLE, data={"distance": 3.0}, at=0.0))
     c = run_fixed(r.arbiter, Command(linear=5, angular=-9))
     assert c.linear == MAX_LINEAR and c.angular == -MAX_ANGULAR
     assert r.body.last("drive") == ("drive", MAX_LINEAR, -MAX_ANGULAR)
@@ -68,11 +73,44 @@ def test_close_obstacle_blocks_forward_but_not_turning_and_ends_the_behavior():
     assert done[0].kind == events.BEHAVIOR_DONE and "blocked" in done[0].data["result"]
 
 
-def test_old_obstacle_reading_does_not_block():
+def test_without_a_fresh_range_reading_forward_is_a_crawl():
     r = Rig()
     r.world.apply(Event(events.OBSTACLE, data={"distance": 0.2}, at=0.0))
     r.clock.now = 5.0
-    assert run_fixed(r.arbiter, Command(linear=0.2)).linear == 0.2
+    assert run_fixed(r.arbiter, Command(linear=0.2)).linear == BLIND_LINEAR
+    assert run_fixed(Rig().arbiter, Command(linear=-0.2)).linear == -0.2
+    assert drained(r.bus) == []
+
+
+def test_a_halt_during_a_tick_is_never_overwritten_by_a_drive():
+    r = Rig()
+
+    class HaltsMidTick(Behavior):
+        name = "halts"
+
+        def step(self, s):
+            r.arbiter.halt()
+            return Command(linear=0.1)
+
+    r.arbiter.use(HaltsMidTick())
+    r.arbiter.tick()
+
+    assert r.body.calls == [("stop",)]
+
+
+def test_run_stops_the_body_even_if_a_tick_fails():
+    r = Rig()
+
+    class Broken(Behavior):
+        name = "broken"
+
+        def step(self, s):
+            raise OSError("serial gone")
+
+    r.arbiter.use(Broken())
+    with pytest.raises(OSError):
+        r.arbiter.run(threading.Event())
+    assert r.body.calls[-1] == ("stop",)
 
 
 def test_halt_stops_everything_until_a_new_behavior():

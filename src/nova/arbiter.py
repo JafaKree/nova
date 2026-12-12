@@ -2,7 +2,8 @@
 
 Each tick, in priority order:
 1. Safety: a stop holds everything still; a close obstacle blocks driving
-   forward; speeds are clipped; a behavior that runs too long is ended.
+   forward; without a fresh range reading, forward speed is kept to a crawl;
+   speeds are clipped; a behavior that runs too long is ended.
 2. Reflexes: the head turns to a fresh sound or follows a face.
 3. The active behavior: what the mind asked for.
 
@@ -22,6 +23,7 @@ MAX_LINEAR = 0.3
 MAX_ANGULAR = 1.0
 OBSTACLE_STOP_M = 0.35
 OBSTACLE_FRESH = 1.0
+BLIND_LINEAR = 0.1
 BEHAVIOR_TIMEOUT = 120.0
 RESEND_EVERY = 1.0
 HEAD_STEP = 1.0
@@ -34,6 +36,7 @@ class Arbiter:
         self.bus = bus
         self.period = 1.0 / hz
         self._lock = threading.Lock()
+        self._send_lock = threading.Lock()
         self._behavior = Behavior()
         self._pending: Behavior | None = None
         self._halted = False
@@ -60,14 +63,17 @@ class Arbiter:
         with self._lock:
             self._halted = True
             self._pending = Behavior()
-        self.body.stop()
-        self._last_drive = (0.0, 0.0)
+        with self._send_lock:
+            self.body.stop()
+            self._last_drive = (0.0, 0.0)
 
     def run(self, stop: threading.Event) -> None:
-        while not stop.is_set():
-            self.tick()
-            stop.wait(self.period)
-        self.body.stop()
+        try:
+            while not stop.is_set():
+                self.tick()
+                stop.wait(self.period)
+        finally:
+            self.body.stop()
 
     def tick(self) -> Command:
         s = self.world.snapshot()
@@ -88,10 +94,13 @@ class Arbiter:
             return self.tick()
 
         wanted = behavior.step(s)
-        command = self._safe(wanted, s)
-        if command.linear < wanted.linear and wanted.linear > 0:
+        command, blocked = self._safe(wanted, s)
+        if blocked:
             self._finish(behavior, "blocked by something close in front")
-        self._send(command, s.now)
+        with self._send_lock:
+            if self._halted:
+                return Command()
+            self._send(command, s.now)
         return command
 
     def _finish(self, behavior: Behavior, result: str) -> None:
@@ -101,17 +110,20 @@ class Arbiter:
         if behavior.name != "idle":
             self.bus.put(Event(events.BEHAVIOR_DONE, "arbiter", {"behavior": behavior.name, "result": result}))
 
-    def _safe(self, c: Command, s: Snapshot) -> Command:
+    def _safe(self, c: Command, s: Snapshot) -> tuple[Command, bool]:
         linear = reflexes.clamp(c.linear, -MAX_LINEAR, MAX_LINEAR)
         angular = reflexes.clamp(c.angular, -MAX_ANGULAR, MAX_ANGULAR)
-        close = s.obstacle_m is not None and s.age(s.obstacle_at) < OBSTACLE_FRESH and s.obstacle_m < OBSTACLE_STOP_M
-        if close and linear > 0:
+        seeing = s.obstacle_m is not None and s.age(s.obstacle_at) < OBSTACLE_FRESH
+        blocked = seeing and s.obstacle_m < OBSTACLE_STOP_M and linear > 0
+        if blocked:
             linear = 0.0
+        elif not seeing:
+            linear = min(linear, BLIND_LINEAR)
         head = reflexes.head(s, self._pan, self._tilt)
         if head is None and c.pan is not None:
             head = reflexes.clamp_head(c.pan, c.tilt if c.tilt is not None else self._tilt)
         pan, tilt = head if head is not None else (self._pan, self._tilt)
-        return Command(linear, angular, pan, tilt)
+        return Command(linear, angular, pan, tilt), blocked
 
     def _send(self, c: Command, now: float) -> None:
         drive = (c.linear, c.angular)
