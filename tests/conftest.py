@@ -33,3 +33,11 @@ def memory_in_tmp(tmp_path, monkeypatch):
 @pytest.fixture
 def fake_llm() -> RecordingChatModel:
     return RecordingChatModel(replies=["Hi Alex!", "Still here."], calls=[])
+
+
+@pytest.fixture
+def scripted_llm():
+    def make(*replies: str) -> RecordingChatModel:
+        return RecordingChatModel(replies=list(replies), calls=[])
+
+    return make

@@ -1,4 +1,4 @@
-"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> log -> END."""
+"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> log -> learn -> END."""
 
 import uuid
 
@@ -12,6 +12,7 @@ from nova.chat_log import ChatLog, resume
 from nova.facts import FactStore
 from nova.llm import make_llm
 from nova.nodes.chat import make_chat_node
+from nova.nodes.learn import make_learn_node
 from nova.nodes.log import make_log_node
 from nova.nodes.recall import make_recall_node
 from nova.nodes.remember import make_remember_node
@@ -26,13 +27,18 @@ def build_graph(
     checkpointer: BaseCheckpointSaver | None = None,
     facts: FactStore | None = None,
     chat_log: ChatLog | None = None,
+    learner: BaseChatModel | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph. Every argument has a real default; tests pass fakes.
 
     History is kept per `thread_id` by the checkpointer (in RAM by default),
-    so callers send only the new message each turn.
+    so callers send only the new message each turn. Learning facts on its own
+    uses `learner`; it defaults to the real model only when `llm` does too,
+    so a test that passes a fake chat model gets no extra model calls.
     """
-    llm = llm if llm is not None else make_llm(load_settings())
+    if llm is None:
+        llm = make_llm(load_settings())
+        learner = learner if learner is not None else llm
     persona = persona if persona is not None else load_persona().prompt
     facts = facts if facts is not None else FactStore(load_settings().db_path)
     chat_log = chat_log if chat_log is not None else ChatLog(load_settings().db_path)
@@ -46,7 +52,12 @@ def build_graph(
     builder.add_edge("recall", "chat")
     builder.add_node("log", make_log_node(chat_log))
     builder.add_edge("chat", "log")
-    builder.add_edge("log", END)
+    if learner is not None:
+        builder.add_node("learn", make_learn_node(learner, facts))
+        builder.add_edge("log", "learn")
+        builder.add_edge("learn", END)
+    else:
+        builder.add_edge("log", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
 
 
