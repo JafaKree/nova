@@ -1,7 +1,7 @@
 """The mind: takes events off the bus and decides when to think.
 
-Every event updates the world state. A spoken "stop" halts the body at once,
-before any thinking. Then the gate decides whether the event is worth a
+Every event updates the world state. A stop (typed, or "stop" said out loud)
+halts the body the moment it is put on the bus, even mid-reply. Then the gate decides whether the event is worth a
 graph run. Speech goes in as the user's message; anything else goes in as a
 stimulus, and Nova may answer [quiet]. Replies are spoken sentence by
 sentence, and [do: ...] lines are taken out and handed to the arbiter. If
@@ -46,6 +46,12 @@ class Mind:
         self.arbiter = arbiter
         self.gate = gate or Gate()
         self.config = {"configurable": {"thread_id": thread_id or str(uuid.uuid4())}}
+        if arbiter is not None:
+            bus.watch(self._halt_on_stop)
+
+    def _halt_on_stop(self, event: Event) -> None:
+        if is_stop(event):
+            self.arbiter.halt()
 
     def context(self) -> str:
         parts = []
@@ -67,8 +73,6 @@ class Mind:
 
     def handle(self, event: Event) -> None:
         self.world.apply(event)
-        if self.arbiter is not None and is_stop(event):
-            self.arbiter.halt()
         attention = self.gate.check(event)
         if attention is not None:
             self.think(event, attention)
