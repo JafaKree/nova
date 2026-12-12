@@ -108,3 +108,11 @@ def test_hearing_settings(monkeypatch):
     monkeypatch.setenv("NOVA_DOA_REVERSED", "on")
     s = load_settings()
     assert (s.listen, s.barge_in, s.doa_offset, s.doa_reversed) == (True, True, -90.0, True)
+
+
+def test_mic_array_usb_id(monkeypatch):
+    monkeypatch.delenv("NOVA_MIC_ARRAY_USB", raising=False)
+    assert load_settings().mic_array_usb == "2886:001a"
+
+    monkeypatch.setenv("NOVA_MIC_ARRAY_USB", "1234:abcd")
+    assert load_settings().mic_array_usb == "1234:abcd"

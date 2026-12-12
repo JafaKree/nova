@@ -88,7 +88,7 @@ def start(settings, bus: EventBus, world: World, stop, log: Callable[[str], None
     ears = MicEars(utterances(frames, LoudnessDetector()), lambda audio: transcribe(audio, settings.whisper_url))
     senses.start(senses.ears, EchoGuard(ears, world, settings.barge_in), bus, name="ears")
 
-    read = direction.open_array()
+    read = direction.open_array(settings.mic_array_usb)
     if read is None:
         log("(No mic array found, so no sound direction.)")
     else:
