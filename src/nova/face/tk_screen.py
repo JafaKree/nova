@@ -48,6 +48,21 @@ def paint(canvas: Any, shapes: list[Shape], scale: float, ox: float = 0.0, oy: f
                                font=(FONT, -max(1, round(s.size * scale)), "bold"))
 
 
+def apply_commands(inbox: queue.Queue, animator: Animator, now: float) -> bool:
+    """Hand queued commands to the animator; False once a close command arrives."""
+    while not inbox.empty():
+        kind, value = inbox.get_nowait()
+        if kind == "close":
+            return False
+        if kind == "mood":
+            animator.set_mood(value, now)
+        elif kind == "react":
+            animator.react(value, now)
+        else:
+            animator.set_card(value)
+    return True
+
+
 def fit(width: int, height: int) -> tuple[float, float, float]:
     """Scale and offset that fit the 800 x 480 design into a window, centred."""
     scale = min(width / WIDTH, height / HEIGHT)
@@ -97,17 +112,9 @@ class TkFace:
 
         def tick() -> None:
             now = time.monotonic()
-            while not self._inbox.empty():
-                kind, value = self._inbox.get_nowait()
-                if kind == "close":
-                    root.destroy()
-                    return
-                if kind == "mood":
-                    animator.set_mood(value, now)
-                elif kind == "react":
-                    animator.react(value, now)
-                else:
-                    animator.set_card(value)
+            if not apply_commands(self._inbox, animator, now):
+                root.destroy()
+                return
             paint(canvas, animator.frame(now), *fit(canvas.winfo_width(), canvas.winfo_height()))
             root.after(1000 // fps, tick)
 

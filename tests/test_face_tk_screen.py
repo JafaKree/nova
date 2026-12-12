@@ -1,5 +1,9 @@
+import queue
+
+from nova.face.animator import Animator
+from nova.face.cards import NoteCard
 from nova.face.shapes import Arc, Label, Oval, Poly, Stroke
-from nova.face.tk_screen import fit, paint
+from nova.face.tk_screen import apply_commands, fit, paint
 
 
 class FakeCanvas:
@@ -36,3 +40,20 @@ def test_fit_centres_and_keeps_the_aspect_ratio():
 
     assert scale == 0.9
     assert ox == 0 and oy == (720 - 480 * 0.9) / 2
+
+
+def test_apply_commands_feeds_the_animator_and_stops_on_close():
+    inbox, animator = queue.Queue(), Animator(now=0.0)
+    card = NoteCard("Hi Alex")
+    for command in [("mood", "happy"), ("react", "nod")]:
+        inbox.put(command)
+    assert apply_commands(inbox, animator, now=1.0)
+    animator.frame(2.0)
+    assert animator.mood == "happy"
+
+    inbox.put(("card", card))
+    assert apply_commands(inbox, animator, now=2.5)
+    assert animator.card == card
+
+    inbox.put(("close", None))
+    assert not apply_commands(inbox, animator, now=3.0)
