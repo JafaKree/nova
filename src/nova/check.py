@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from nova.direction import PRODUCT_ID, VENDOR_ID, find_device
+from nova.direction import find_device, parse_usb_id
 from nova.settings import Settings, load_settings
 
 OK, WARN, FAIL = "ok", "warn", "fail"
@@ -77,13 +77,19 @@ def audio_library(find: Callable[[str], str | None] = ctypes.util.find_library) 
     return Result("Audio library", FAIL, "sudo apt install libportaudio2")
 
 
-def mic_array(find: Callable[[], str | None] = find_device) -> Result:
-    path = find()
+def mic_array(usb_id: str, find: Callable[[int, int], str | None] = find_device) -> Result:
+    if not usb_id:
+        return Result("Mic array", WARN, "set NOVA_MIC_ARRAY_USB to its vendor:product id from lsusb")
+    try:
+        vendor, product = parse_usb_id(usb_id)
+    except ValueError:
+        return Result("Mic array", FAIL, f"NOVA_MIC_ARRAY_USB={usb_id!r} is not vendor:product in hex")
+    path = find(vendor, product)
     if path is None:
-        return Result("Mic array plugged in", WARN, "plug in the mic array (needed for sound direction)")
+        return Result("Mic array plugged in", WARN, f"no USB device {usb_id}; plug it in")
     if os.access(path, os.R_OK | os.W_OK):
         return Result("Mic array readable", OK)
-    rule = f'SUBSYSTEM=="usb", ATTR{{idVendor}}=="{VENDOR_ID:04x}", ATTR{{idProduct}}=="{PRODUCT_ID:04x}", MODE="0666"'
+    rule = f'SUBSYSTEM=="usb", ATTR{{idVendor}}=="{vendor:04x}", ATTR{{idProduct}}=="{product:04x}", MODE="0666"'
     return Result("Mic array readable", FAIL, f"add a udev rule: {rule}")
 
 
@@ -119,7 +125,7 @@ def run_checks(settings: Settings) -> list[Result]:
         server_up("Speech-to-text server", settings.whisper_url, "start whisper-server (see nova-setup)"),
         server_up("Text-to-speech server", settings.tts_url, "start Kokoro (start-cpu.sh in voice-stack)"),
         audio_library(),
-        mic_array(),
+        mic_array(settings.mic_array_usb),
         serial_port(settings.serial_port),
     ]
     return [result for result in results if result is not None]

@@ -98,23 +98,33 @@ def test_audio_library():
     assert audio_library(lambda name: None).fix == "sudo apt install libportaudio2"
 
 
-def test_mic_array_missing_is_only_a_warning():
-    assert mic_array(lambda: None).status == WARN
+def test_mic_array_unset_is_only_a_warning():
+    assert mic_array("").status == WARN
+
+
+def test_mic_array_bad_id():
+    assert mic_array("acme").status == FAIL
+
+
+def test_mic_array_unplugged_is_only_a_warning():
+    assert mic_array("abcd:0001", lambda vendor, product: None).status == WARN
 
 
 def test_mic_array_readable(tmp_path):
     device = tmp_path / "001"
     device.write_bytes(b"")
-    assert mic_array(lambda: str(device)).status == OK
+    seen = []
+    assert mic_array("abcd:0001", lambda vendor, product: seen.append((vendor, product)) or str(device)).status == OK
+    assert seen == [(0xABCD, 0x0001)]
 
 
 def test_mic_array_not_readable_suggests_udev_rule(tmp_path, monkeypatch):
     device = tmp_path / "001"
     device.write_bytes(b"")
     monkeypatch.setattr(check.os, "access", lambda path, mode: False)
-    result = mic_array(lambda: str(device))
+    result = mic_array("abcd:0001", lambda vendor, product: str(device))
     assert result.status == FAIL
-    assert 'ATTR{idVendor}=="2886"' in result.fix
+    assert 'ATTR{idVendor}=="abcd"' in result.fix
 
 
 def test_serial_port_missing_is_a_warning(tmp_path):
