@@ -1,6 +1,7 @@
 """Text chat with Nova in the terminal. Run with `uv run nova`.
 
-Each run starts a fresh conversation (a new thread_id). Replies stream in
+Each run starts a new thread that picks up the last few messages from the
+past 12 hours, so a restart does not lose the conversation. Replies stream in
 word by word as the model produces them. Type /quit, or press Ctrl+C or
 Ctrl+D, to leave.
 """
@@ -14,7 +15,7 @@ import httpx
 from langchain_core.messages import HumanMessage
 from langgraph.graph.state import CompiledStateGraph
 
-from nova.graph import build_graph
+from nova.graph import start_session
 from nova.settings import load_settings
 
 QUIT_WORDS = {"/quit", "/exit"}
@@ -71,4 +72,5 @@ def run(
 
 
 def main() -> None:
-    run(build_graph())
+    graph, thread_id = start_session()
+    run(graph, thread_id=thread_id)

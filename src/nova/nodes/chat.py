@@ -7,6 +7,8 @@ from langchain_core.messages import SystemMessage
 
 from nova.state import NovaState
 
+HISTORY_LIMIT = 20
+
 
 def make_chat_node(llm: BaseChatModel, persona: str) -> Callable[[NovaState], dict]:
     """Return a node that replies to the conversation in Nova's voice.
@@ -23,7 +25,15 @@ def make_chat_node(llm: BaseChatModel, persona: str) -> Callable[[NovaState], di
             for note in (state.get("memory_action"), state.get("memory"))
             if note
         ]
-        reply = llm.invoke([system, *notes, *state["messages"]])
+        reply = llm.invoke([system, *notes, *recent_history(state["messages"])])
         return {"messages": [reply]}
 
     return chat
+
+
+def recent_history(messages: list, limit: int = HISTORY_LIMIT) -> list:
+    """The last `limit` messages, starting at a user message, so long chats fit the context."""
+    recent = messages[-limit:]
+    while len(recent) > 1 and recent[0].type != "human":
+        recent = recent[1:]
+    return recent

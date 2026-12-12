@@ -1,8 +1,10 @@
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
+from nova.chat_log import ChatLog
 from nova.facts import FactStore
-from nova.graph import build_graph
+from nova.graph import build_graph, start_session
 from nova.persona import PERSONA_PATH, load_persona
+from nova.settings import load_settings
 
 
 def config(thread_id: str) -> dict:
@@ -103,3 +105,24 @@ def test_forgotten_facts_are_not_recalled(fake_llm):
 
     assert facts.all() == []
     assert not any("- Acme" in m.content for m in fake_llm.calls[0] if m.type == "system")
+
+
+def test_each_turn_is_written_to_the_chat_log(fake_llm):
+    log = ChatLog()
+    graph = build_graph(llm=fake_llm, persona="Be kind.", facts=FactStore(), chat_log=log)
+
+    graph.invoke({"messages": [HumanMessage("hello")]}, config("t1"))
+
+    assert [m.text for m in log.recent()] == ["hello", "Hi Alex!"]
+
+
+def test_a_new_session_picks_up_where_the_last_left_off():
+    earlier = ChatLog(load_settings().db_path)
+    earlier.add(HumanMessage("my name is Alex"))
+    earlier.add(AIMessage("Noted, Alex."))
+    earlier.close()
+
+    graph, thread_id = start_session()
+
+    messages = graph.get_state(config(thread_id)).values["messages"]
+    assert [m.text for m in messages] == ["my name is Alex", "Noted, Alex."]

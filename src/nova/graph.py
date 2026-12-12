@@ -1,4 +1,6 @@
-"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> END."""
+"""Builds Nova's LangGraph: START -> remember -> recall -> chat -> log -> END."""
+
+import uuid
 
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -6,9 +8,11 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from nova.chat_log import ChatLog, resume
 from nova.facts import FactStore
 from nova.llm import make_llm
 from nova.nodes.chat import make_chat_node
+from nova.nodes.log import make_log_node
 from nova.nodes.recall import make_recall_node
 from nova.nodes.remember import make_remember_node
 from nova.persona import load_persona
@@ -21,6 +25,7 @@ def build_graph(
     persona: str | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
     facts: FactStore | None = None,
+    chat_log: ChatLog | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph. Every argument has a real default; tests pass fakes.
 
@@ -30,6 +35,7 @@ def build_graph(
     llm = llm if llm is not None else make_llm(load_settings())
     persona = persona if persona is not None else load_persona().prompt
     facts = facts if facts is not None else FactStore(load_settings().db_path)
+    chat_log = chat_log if chat_log is not None else ChatLog(load_settings().db_path)
 
     builder = StateGraph(NovaState)
     builder.add_node("remember", make_remember_node(facts))
@@ -38,5 +44,16 @@ def build_graph(
     builder.add_edge(START, "remember")
     builder.add_edge("remember", "recall")
     builder.add_edge("recall", "chat")
-    builder.add_edge("chat", END)
+    builder.add_node("log", make_log_node(chat_log))
+    builder.add_edge("chat", "log")
+    builder.add_edge("log", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+def start_session() -> tuple[CompiledStateGraph, str]:
+    """Build the real graph and a new thread that picks up the last few recent messages."""
+    chat_log = ChatLog(load_settings().db_path)
+    graph = build_graph(chat_log=chat_log)
+    thread_id = str(uuid.uuid4())
+    resume(graph, chat_log, thread_id)
+    return graph, thread_id
