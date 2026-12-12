@@ -6,24 +6,14 @@ so a desk microphone and the robot's mic array plug in the same way.
 
 import sys
 import uuid
-from typing import Protocol, TextIO
+from typing import TextIO
 
-import httpx
 from langgraph.graph.state import CompiledStateGraph
 
-from nova.cli import stream_reply
+from nova.parts import Ears, Mouth
 from nova.prompts import NO_OLLAMA
+from nova.replies import OFFLINE, stream_reply
 from nova.sentences import sentences
-
-
-class Ears(Protocol):
-    def listen(self) -> str | None:
-        """Block until someone has said something; return it as text, or None to stop."""
-
-
-class Mouth(Protocol):
-    def speak(self, text: str) -> None:
-        """Say the text out loud and return when finished."""
 
 
 def run_voice(
@@ -44,6 +34,6 @@ def run_voice(
             for sentence in sentences(stream_reply(graph, heard, thread_id)):
                 print(f"Nova: {sentence}", file=out, flush=True)
                 mouth.speak(sentence)
-        except (ConnectionError, httpx.ConnectError):
+        except OFFLINE:
             print(f"Nova: {NO_OLLAMA}", file=out)
             mouth.speak(NO_OLLAMA)

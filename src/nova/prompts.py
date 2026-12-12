@@ -20,3 +20,11 @@ ACTIONS = (
     "Behaviors: {behaviors}. Examples: [do: follow Alex], [do: go_to_sound], [do: stop]. "
     "Keep the spoken part short and say what you're doing."
 )
+
+
+def context_for(summary: str, behaviors: list[str] | None) -> str:
+    """The extra system text the chat model sees: the world summary, and actions if there is a body."""
+    parts = [WORLD.format(summary=summary)] if summary else []
+    if behaviors is not None:
+        parts.append(ACTIONS.format(behaviors=", ".join(sorted([*behaviors, "stop"]))))
+    return "\n".join(parts)

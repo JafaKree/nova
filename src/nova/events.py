@@ -1,13 +1,10 @@
-"""Events: what Nova's senses report, and the one queue they travel on.
+"""Events from the senses and the one queue they travel on.
 
-Every sense runs in its own thread and puts events on the bus. The mind takes
-them off one at a time. Speech also raises the `urgent` flag, so anything
-Nova is in the middle of saying can stop between sentences. A watcher sees
-each event the moment it is put, in the sender's thread, which is how a stop
-reaches the body without waiting for the mind.
+Speech sets `urgent` so a reply can stop between sentences; watchers see each event as it is put.
 """
 
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -27,6 +24,7 @@ STOP = "stop"
 QUIT = "quit"
 
 URGENT_KINDS = {SPEECH, WAKE, STOP, QUIT}
+STOP_WORDS = {"stop", "halt", "freeze", "stop nova", "nova stop"}
 
 
 @dataclass(frozen=True)
@@ -69,3 +67,13 @@ class EventBus:
                 if not self._urgent_waiting:
                     self.urgent.clear()
         return event
+
+
+def is_stop(event: Event) -> bool:
+    """A stop command, typed or said out loud."""
+    if event.kind == STOP:
+        return True
+    if event.kind != SPEECH:
+        return False
+    words = re.sub(r"[^a-z ]", "", event.data.get("text", "").lower()).strip()
+    return words in STOP_WORDS

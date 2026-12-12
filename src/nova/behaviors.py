@@ -1,11 +1,6 @@
-"""Behaviors: what Nova is doing with her body, one small class each.
+"""What Nova does with her body. Each behavior turns a world snapshot into a Command.
 
-The mind picks a behavior and a goal; the arbiter calls `step` many times a
-second. A behavior only reads the world snapshot and returns a Command, so
-each one is tested with made-up snapshots and no hardware. `result` returns
-None while the behavior is still going, or a few words once it has ended.
-
-There is no wheel odometry here yet, so turns are timed rather than measured.
+There is no wheel odometry yet, so turns are timed rather than measured.
 """
 
 import math

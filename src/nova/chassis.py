@@ -1,18 +1,11 @@
-"""The real body: the driver board on the tracked chassis, over a serial line.
-
-The main computer talks to the chassis's driver board with one JSON object per
-line at 115200 baud, on the port set by NOVA_SERIAL. Commands used here, from the
-board's published JSON command set:
+"""The real body: one JSON object per line over a serial port to the chassis driver board.
 
     {"T":13,"X":0.1,"Z":0.3}               drive: X m/s forward, Z rad/s (left +)
     {"T":133,"X":0,"Y":0,"SPD":0,"ACC":0}  pan-tilt to X deg (right +), Y deg (up +)
     {"T":135}                              pan-tilt stop
     {"T":4,"cmd":2}                        module type: pan-tilt
     {"T":136,"cmd":2000}                   heartbeat: wheels stop if no motion command in 2 s
-
-The board reports {"T":1001, ..., "v":...} continuously. Its ROS2 driver reads
-"v" as volts x 100; plain volts are accepted too. The battery voltage goes on
-the bus as a battery event about once a minute.
+    {"T":1001, ..., "v":...}               board feedback; "v" is volts x 100 (plain volts accepted)
 """
 
 import json

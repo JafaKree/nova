@@ -7,7 +7,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from nova.speech import KokoroMouth, play, synthesize
+from nova.speech import KokoroMouth, WorldMouth, play, synthesize
+from nova.world import World
 
 AUDIO = b"\x10\x00\x20\x00" * 100
 
@@ -106,3 +107,18 @@ def test_mouth_without_a_server_reports_it_and_stays_quiet(speaker, capsys):
 
     assert speaker == []
     assert "Can't reach the text-to-speech server" in capsys.readouterr().out
+
+
+def test_world_mouth_marks_speaking_and_shows_the_text():
+    world = World(lambda: 10.0)
+    seen, shown = [], []
+
+    class Mouth:
+        def speak(self, text):
+            seen.append((text, world.snapshot().speaking))
+
+    WorldMouth(Mouth(), world, shown.append)("Hello.")
+
+    assert seen == [("Hello.", True)] and shown == ["Hello."]
+    s = world.snapshot()
+    assert not s.speaking and s.last_spoke_at == 10.0

@@ -2,10 +2,12 @@ import httpx
 from conftest import RecordingChatModel
 
 from nova import events
+from nova.behaviors import BEHAVIORS
 from nova.events import Event, EventBus
 from nova.gate import Gate
 from nova.graph import build_graph
-from nova.mind import Mind, context_for, is_stop
+from nova.mind import Mind
+from nova.prompts import context_for
 from nova.world import World
 
 
@@ -25,7 +27,7 @@ def make_mind(replies, arbiter=None, bus=None):
     llm = RecordingChatModel(replies=replies, calls=[])
     spoken: list[str] = []
     world = World()
-    graph = build_graph(llm=llm, persona="Be kind.", context=lambda: context_for(world, arbiter is not None))
+    graph = build_graph(llm=llm, persona="Be kind.", context=lambda: context_for(world.summary(), list(BEHAVIORS) if arbiter else None))
     mind = Mind(graph=graph, bus=bus or EventBus(), world=world, say=spoken.append, arbiter=arbiter, gate=Gate(min_gap=0))
     return mind, llm, spoken
 
@@ -135,14 +137,6 @@ def test_run_stops_on_quit():
     mind.run()
 
     assert spoken == ["Hi."]
-
-
-def test_is_stop():
-    assert is_stop(speech("stop"))
-    assert is_stop(speech("Nova, stop."))
-    assert is_stop(Event(events.STOP))
-    assert not is_stop(speech("don't stop the music"))
-
 
 
 def test_a_stop_directive_halts_the_body():

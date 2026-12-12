@@ -1,5 +1,5 @@
 from nova import events
-from nova.events import Event, EventBus
+from nova.events import Event, EventBus, is_stop
 
 
 def test_events_come_off_in_order():
@@ -39,3 +39,10 @@ def test_watchers_see_each_event_as_it_is_put():
     bus.put(Event(events.STOP))
 
     assert [e.kind for e in seen] == [events.STOP]
+
+
+def test_is_stop():
+    assert is_stop(Event(events.SPEECH, data={"text": "stop"}))
+    assert is_stop(Event(events.SPEECH, data={"text": "Nova, stop."}))
+    assert is_stop(Event(events.STOP))
+    assert not is_stop(Event(events.SPEECH, data={"text": "don't stop the music"}))
