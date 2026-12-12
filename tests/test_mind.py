@@ -143,3 +143,13 @@ def test_is_stop():
     assert is_stop(Event(events.STOP))
     assert not is_stop(speech("don't stop the music"))
 
+
+
+def test_a_stop_directive_halts_the_body():
+    arbiter = FakeArbiter()
+    mind, _, spoken = make_mind(["Stopping. [do: stop]"], arbiter)
+
+    mind.handle(speech("that's enough"))
+
+    assert spoken == ["Stopping."]
+    assert arbiter.calls == [("halt",)]

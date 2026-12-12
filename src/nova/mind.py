@@ -94,7 +94,11 @@ class Mind:
 
     def _act_on(self, sentence: str) -> None:
         for name, goal in DIRECTIVE.findall(sentence):
-            if self.arbiter is not None:
+            if self.arbiter is None:
+                continue
+            if name.lower() == "stop":
+                self.arbiter.halt()
+            else:
                 self.arbiter.set_behavior(name.lower(), goal.strip())
         spoken = DIRECTIVE.sub("", sentence).replace(prompts.QUIET, "").strip()
         if spoken:
@@ -109,7 +113,7 @@ def context_for(world: World, has_body: bool) -> str:
     if summary:
         parts.append(prompts.WORLD.format(summary=summary))
     if has_body:
-        parts.append(prompts.ACTIONS.format(behaviors=", ".join(sorted(BEHAVIORS))))
+        parts.append(prompts.ACTIONS.format(behaviors=", ".join(sorted([*BEHAVIORS, "stop"]))))
     return "\n".join(parts)
 
 
