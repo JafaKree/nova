@@ -11,6 +11,7 @@ dependencies = [
 
 [project.scripts]
 nova = "nova.cli:main"
+nova-awake = "nova.awake:main"
 
 [dependency-groups]
 dev = [

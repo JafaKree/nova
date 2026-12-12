@@ -45,3 +45,15 @@ def test_nova_db_sets_where_memory_is_kept(monkeypatch):
     monkeypatch.setenv("NOVA_DB", "/home/alex/nova/memory.db")
 
     assert load_settings().db_path == "/home/alex/nova/memory.db"
+
+
+def test_body_defaults_to_none_and_can_be_set(monkeypatch):
+    monkeypatch.delenv("NOVA_BODY", raising=False)
+    monkeypatch.delenv("NOVA_SERIAL", raising=False)
+    assert load_settings().body == "none"
+    assert load_settings().serial_port == "/dev/ttyTHS1"
+
+    monkeypatch.setenv("NOVA_BODY", " Chassis ")
+    monkeypatch.setenv("NOVA_SERIAL", "/dev/ttyUSB0")
+    assert load_settings().body == "chassis"
+    assert load_settings().serial_port == "/dev/ttyUSB0"
