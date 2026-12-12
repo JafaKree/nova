@@ -1,5 +1,7 @@
 """Builds Nova's LangGraph: START -> chat -> END."""
 
+from collections.abc import Callable
+
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
@@ -17,6 +19,7 @@ def build_graph(
     llm: BaseChatModel | None = None,
     persona: str | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
+    context: Callable[[], str] | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph. Every argument has a real default; tests pass fakes.
 
@@ -27,7 +30,7 @@ def build_graph(
     persona = persona if persona is not None else load_persona().prompt
 
     builder = StateGraph(NovaState)
-    builder.add_node("chat", make_chat_node(llm, persona))
+    builder.add_node("chat", make_chat_node(llm, persona, context))
     builder.add_edge(START, "chat")
     builder.add_edge("chat", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())

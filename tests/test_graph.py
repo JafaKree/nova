@@ -55,3 +55,12 @@ def test_default_build_needs_no_running_ollama():
     graph = build_graph()
 
     assert "chat" in graph.nodes
+
+
+def test_stimulus_run_adds_only_the_reply(fake_llm):
+    graph = build_graph(llm=fake_llm, persona="Be kind.", context=lambda: "Alex is here.")
+
+    result = graph.invoke({"messages": [], "stimulus": "Alex just came into view."}, config("t1"))
+
+    assert [m.type for m in result["messages"]] == ["ai"]
+    assert fake_llm.calls[0][1].content == "Alex is here."
