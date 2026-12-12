@@ -1,4 +1,4 @@
-"""Hearing and speaking for nova-awake.
+"""Hearing and speaking for nova-awake, written against the Ears/Mouth shapes only.
 
 - LoudTap watches mic frames on their way to speech detection and puts a loud
   sound event on the bus for a sudden bang or shout.
@@ -9,17 +9,22 @@
 """
 
 from collections.abc import Callable, Iterable, Iterator
+from typing import Protocol
 
 from nova import events
 from nova.events import Event, EventBus
 from nova.listening import loudness
-from nova.voice import Ears, Mouth
+from nova.senses import Listener
 from nova.world import World
 
 LOUD_RMS = 8000.0
 LOUD_GAP = 2.0
 ECHO_TAIL = 1.0
 FRESH_DIRECTION = 2.0
+
+
+class Speaker(Protocol):
+    def speak(self, text: str) -> None: ...
 
 
 class LoudTap:
@@ -46,7 +51,7 @@ class LoudTap:
 
 
 class EchoGuard:
-    def __init__(self, ears: Ears, world: World, barge_in: bool = False) -> None:
+    def __init__(self, ears: Listener, world: World, barge_in: bool = False) -> None:
         self.ears, self.world, self.barge_in = ears, world, barge_in
 
     def listen(self) -> str | None:
@@ -61,7 +66,7 @@ class EchoGuard:
 
 
 class WorldMouth:
-    def __init__(self, mouth: Mouth, world: World, out: Callable[[str], None] | None = None) -> None:
+    def __init__(self, mouth: Speaker, world: World, out: Callable[[str], None] | None = None) -> None:
         self.mouth, self.world, self.out = mouth, world, out
 
     def __call__(self, text: str) -> None:
@@ -73,25 +78,3 @@ class WorldMouth:
         finally:
             self.world.set(speaking=False, last_spoke_at=self.world.snapshot().now)
 
-
-def start(settings, bus: EventBus, world: World, stop, log: Callable[[str], None]) -> Mouth:
-    """Start the mic, speech-to-text and direction senses; return the mouth to speak with."""
-    from nova import direction, senses
-    from nova.ears import MicEars
-    from nova.listening import LoudnessDetector, utterances
-    from nova.mic import mic_frames, pick_device
-    from nova.speech import KokoroMouth
-    from nova.whisper import transcribe
-
-    tap = LoudTap(bus, world)
-    frames = tap.frames(mic_frames(pick_device(settings.mic)))
-    ears = MicEars(utterances(frames, LoudnessDetector()), lambda audio: transcribe(audio, settings.whisper_url))
-    senses.start(senses.ears, EchoGuard(ears, world, settings.barge_in), bus, name="ears")
-
-    read = direction.open_array(settings.mic_array_usb)
-    if read is None:
-        log("(No mic array found, so no sound direction.)")
-    else:
-        sense = direction.DirectionSense(read, bus, settings.doa_offset, settings.doa_reversed)
-        senses.start(sense.run, stop, name="direction")
-    return KokoroMouth(settings.tts_url, settings.voice, pick_device(settings.speaker))

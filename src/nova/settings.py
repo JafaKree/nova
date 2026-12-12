@@ -18,7 +18,7 @@ environment variable, so the PC and the Jetson can differ without code edits:
     NOVA_BARGE_IN    keep listening while Nova talks, for an echo-cancelling mic (default: off)
     NOVA_DOA_OFFSET  degrees added to the mic array's sound direction (default: 0)
     NOVA_DOA_REVERSED  the mic array's angle runs the other way round (default: off)
-    NOVA_MIC_ARRAY_USB the mic array's USB id, vendor:product in hex (default: 2886:001a)
+    NOVA_MIC_ARRAY_USB the mic array's USB id, vendor:product in hex (default: none, so no direction)
 
 Thinking is off by default: qwen3.5 otherwise reasons silently for a long
 time before the first word appears. Set NOVA_THINK=1 to turn it back on.
@@ -33,7 +33,6 @@ DEFAULT_THINK = False
 DEFAULT_DB = "data/nova.db"
 DEFAULT_BODY = "none"
 DEFAULT_SERIAL = "/dev/ttyTHS1"
-DEFAULT_MIC_ARRAY_USB = "2886:001a"
 DEFAULT_WHISPER_URL = "http://127.0.0.1:8080"
 DEFAULT_TTS_URL = "http://127.0.0.1:8880"
 DEFAULT_VOICE = "af_heart"
@@ -57,7 +56,7 @@ class Settings:
     barge_in: bool = False
     doa_offset: float = 0.0
     doa_reversed: bool = False
-    mic_array_usb: str = DEFAULT_MIC_ARRAY_USB
+    mic_array_usb: str = ""
 
 
 def load_settings() -> Settings:
@@ -78,7 +77,7 @@ def load_settings() -> Settings:
         barge_in=_env_flag("NOVA_BARGE_IN", False),
         doa_offset=float(os.environ.get("NOVA_DOA_OFFSET", "0") or 0),
         doa_reversed=_env_flag("NOVA_DOA_REVERSED", False),
-        mic_array_usb=os.environ.get("NOVA_MIC_ARRAY_USB", DEFAULT_MIC_ARRAY_USB),
+        mic_array_usb=os.environ.get("NOVA_MIC_ARRAY_USB", ""),
     )
 
 

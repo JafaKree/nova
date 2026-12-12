@@ -65,7 +65,7 @@ def test_listening_session_speaks_through_the_mouth(monkeypatch):
         def speak(self, text):
             spoken.append(text)
 
-    monkeypatch.setattr(awake.hearing, "start", lambda *args: Mouth())
+    monkeypatch.setattr(awake, "start_hearing", lambda *args: Mouth())
     out = io.StringIO()
 
     awake.run(scripted(["hello", "/quit"]), out, Settings(body="none", listen=True), factory(["Hi Alex."]))

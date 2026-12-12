@@ -31,7 +31,7 @@ def test_to_robot(angle, offset, reversed_, expected):
 def test_find_device_reads_sysfs(tmp_path):
     other = tmp_path / "1-1"
     array = tmp_path / "1-2"
-    for folder, ids in ((other, ("1d6b", "0002")), (array, ("2886", "001a"))):
+    for folder, ids in ((other, ("1d6b", "0002")), (array, ("1234", "001a"))):
         folder.mkdir()
         (folder / "idVendor").write_text(ids[0] + "\n")
         (folder / "idProduct").write_text(ids[1] + "\n")
@@ -39,13 +39,13 @@ def test_find_device_reads_sysfs(tmp_path):
         (folder / "devnum").write_text("7\n")
     (tmp_path / "usb1").mkdir()
 
-    assert find_device(0x2886, 0x001A, sysfs=tmp_path) == "/dev/bus/usb/001/007"
-    assert find_device(0x2886, 0x9999, sysfs=tmp_path) is None
-    assert find_device(0x2886, 0x001A, sysfs=tmp_path / "missing") is None
+    assert find_device(0x1234, 0x001A, sysfs=tmp_path) == "/dev/bus/usb/001/007"
+    assert find_device(0x1234, 0x9999, sysfs=tmp_path) is None
+    assert find_device(0x1234, 0x001A, sysfs=tmp_path / "missing") is None
 
 
 def test_parse_usb_id():
-    assert parse_usb_id(" 2886:001a ") == (0x2886, 0x001A)
+    assert parse_usb_id(" 1234:001a ") == (0x1234, 0x001A)
 
 
 def test_open_array_with_a_bad_id_finds_nothing():
